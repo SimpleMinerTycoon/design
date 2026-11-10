@@ -4,8 +4,9 @@
 --   Studio execute_luau 는 require 가 안 되므로 한 함수 안에 이어 붙여 실행한다. Edit 모드에서만(플레이 중 금지).
 --   키트마다 자기 폴더(예: Workspace.Zone1.Ground)만 지우고 다시 만든다. 남의 폴더·공유 폴더는 건드리지 않는다.
 -- 이 파일이 주는 것: CEO 답 스위치 3개, 팔레트, 헬퍼 P/D/M/F/at/signGui, 부품 예산 카운터, 공용 점검 함수
---   snapshot / assertNoExternalAssets / assertContract / rayGrid / assertNothingSecretInWorkspace (T08·T09·Z5b 재사용.
---   점검할 폴더가 없으면 그 검사는 SKIP). 키트는 마지막에 return table.concat(LOG, "\n") 로 결과를 돌려준다.
+--   snapshot / assertNoExternalAssets / assertContract / rayGrid / assertNothingSecretInWorkspace (T08·T09·Z5b 재사용).
+--   점검할 루트(폴더)가 nil 이면 그 검사는 SKIP 이다: snapshot → nil, 0 / assertNoExternalAssets·assertContract → {}, 0, "SKIP" / rayGrid → nil.
+--   키트는 마지막에 return table.concat(LOG, "\n") 로 결과를 돌려준다.
 -- 규칙: 월드 부품은 전부 Anchored, 충돌 있는 부품은 CanQuery true + 태그(Ground/Cliff/Structure), 장식은 충돌·질의 없음,
 --   스크립트·Sound·MeshPart·Union·Texture 0, 색은 아래 Palettes.Meadow 이름으로만 쓴다.
 
@@ -276,7 +277,8 @@ end
 local function relPath(root, d)
 	local parts = {}
 	local cur = d
-	while cur and cur ~= root do
+	for _ = 1, 256 do -- 부모를 따라 올라가는 반복은 깊이 상한을 둔다(새 규칙 9). 계층 깊이는 256 을 넘지 않는다
+		if not cur or cur == root then break end
 		table.insert(parts, 1, cur.Name)
 		cur = cur.Parent
 	end
@@ -321,6 +323,7 @@ local function describe(root, d)
 end
 
 -- snapshot(root): 이름·클래스·CFrame·Size·속성·태그를 정렬해 합친 crc32 (재실행 같은 결과, 남의 폴더 변경 0 확인용). 반환: 해시(16진수 8자리), 인스턴스 수
+--   root 가 nil 이면(점검할 폴더가 아직 없음) nil, 0 = SKIP
 local function snapshot(root)
 	if not root then return nil, 0 end
 	local lines = { describe(root, root) }
@@ -331,41 +334,61 @@ local function snapshot(root)
 	return string.format("%08x", crc32(table.concat(lines, "\n"))), #lines
 end
 
--- assertNoExternalAssets(root, opts): 허용 목록 밖 클래스와 외부 에셋(rbxassetid://) 0. 위반 문자열 목록을 돌려준다(비면 통과).
+-- assertNoExternalAssets(root, opts): 허용 목록 밖 클래스와 외부 에셋(rbxassetid://) 0.
+--   반환: 위반 문자열 목록(비면 통과), 검사한 인스턴스 수, 상태("SKIP" 또는 nil).
+--   root 가 nil 이면(점검할 폴더가 아직 없음) 검사하지 않고 {}, 0, "SKIP" 을 돌려준다. 호출한 쪽이 SKIP 으로 적는다.
 --   기본 허용: Part, WedgePart, CornerWedgePart, Model, Folder, SurfaceGui, TextLabel, UIStroke,
 --   NPC 의 Highlight(부모 Model 에 Head 가 있을 때), NPC Head 의 Decal(rbxasset://textures/face.png 만). 둘 다 합쳐 2개까지.
 --   opts.allow = 더 허용할 클래스 이름 목록(예: T08 Tool 의 "Tool", "WeldConstraint", Z5b 의 "Attachment"), opts.deny = 금지할 클래스 목록(예: 광석 템플릿의 "Highlight").
+--   외부 에셋 검사는 허용한 클래스를 포함해 모든 대상(root 자신과 자손)에서 TextureId·TextureID·Texture·Image·MeshId·SoundId 를 pcall 로 읽어
+--   'rbxassetid' 가 들어 있으면 위반으로 센다(내장 rbxasset:// 는 괜찮다). 속성(Attribute) 문자열과 TextLabel 폰트 Family 도 같이 본다.
 local EXT_BASE = { Part = true, WedgePart = true, CornerWedgePart = true, Model = true, Folder = true, SurfaceGui = true, TextLabel = true, UIStroke = true }
+local EXT_ASSET_PROPS = { "TextureId", "TextureID", "Texture", "Image", "MeshId", "SoundId" }
 local function assertNoExternalAssets(root, opts)
+	if not root then return {}, 0, "SKIP" end
 	opts = opts or {}
 	local allow, deny = {}, {}
 	for k in pairs(EXT_BASE) do allow[k] = true end
 	for _, c in ipairs(opts.allow or {}) do allow[c] = true end
 	for _, c in ipairs(opts.deny or {}) do deny[c] = true end
 	local bad, nHL, nDecal = {}, 0, 0
-	for _, d in ipairs(root:GetDescendants()) do
+	local list = root:GetDescendants()
+	table.insert(list, 1, root)
+	for _, d in ipairs(list) do
 		local cn = d.ClassName
 		local path = d:GetFullName()
-		if deny[cn] then
-			bad[#bad + 1] = path .. " : 금지 클래스 " .. cn
-		elseif cn == "Highlight" and not allow.Highlight then
-			nHL += 1
-			local par = d.Parent
-			if not (par and par:IsA("Model") and par:FindFirstChild("Head")) then
-				bad[#bad + 1] = path .. " : NPC 가 아닌 곳의 Highlight"
+		if d ~= root then
+			if deny[cn] then
+				bad[#bad + 1] = path .. " : 금지 클래스 " .. cn
+			elseif cn == "Highlight" and not allow.Highlight then
+				nHL += 1
+				local par = d.Parent
+				if not (par and par:IsA("Model") and par:FindFirstChild("Head")) then
+					bad[#bad + 1] = path .. " : NPC 가 아닌 곳의 Highlight"
+				end
+			elseif cn == "Decal" and not allow.Decal then
+				nDecal += 1
+				if not (d.Parent and d.Parent.Name == "Head" and d.Texture == "rbxasset://textures/face.png") then
+					bad[#bad + 1] = path .. " : NPC Head 의 rbxasset://textures/face.png 만 허용 (" .. d.Texture .. ")"
+				end
+			elseif not allow[cn] then
+				bad[#bad + 1] = path .. " : 허용 목록에 없는 클래스 " .. cn
 			end
-		elseif cn == "Decal" and not allow.Decal then
-			nDecal += 1
-			if not (d.Parent and d.Parent.Name == "Head" and d.Texture == "rbxasset://textures/face.png") then
-				bad[#bad + 1] = path .. " : NPC Head 의 rbxasset://textures/face.png 만 허용 (" .. d.Texture .. ")"
-			end
-		elseif not allow[cn] then
-			bad[#bad + 1] = path .. " : 허용 목록에 없는 클래스 " .. cn
 		end
 		if cn == "TextLabel" then
 			local ok, fam = pcall(function() return d.FontFace.Family end)
 			if ok and type(fam) == "string" and fam:find("rbxassetid") then
 				bad[#bad + 1] = path .. " : 외부 폰트 " .. fam
+			end
+		end
+		for _, prop in ipairs(EXT_ASSET_PROPS) do
+			local ok, v = pcall(function()
+				local x = d[prop]
+				if typeof(x) == "Content" then return x.Uri end
+				return x
+			end)
+			if ok and type(v) == "string" and v:find("rbxassetid", 1, true) then
+				bad[#bad + 1] = path .. " : " .. prop .. " 에 외부 에셋 id"
 			end
 		end
 		for k, v in pairs(d:GetAttributes()) do
@@ -376,27 +399,30 @@ local function assertNoExternalAssets(root, opts)
 	end
 	if nHL > 2 then bad[#bad + 1] = root:GetFullName() .. " : Highlight " .. nHL .. "개 (NPC 2명까지)" end
 	if nDecal > 2 then bad[#bad + 1] = root:GetFullName() .. " : Decal " .. nDecal .. "개 (NPC 얼굴 2개까지)" end
-	return bad
+	return bad, #list, nil
 end
 
 -- assertContract(root, opts): 계획 3장 규칙 3·5. Anchored, CanTouch false, 충돌 파트는 CanQuery true(또는 BarrierOnly 하나만, CanQuery false),
---   충돌 파트는 Ground/Cliff/Structure 중 하나. 태그 요구만 면제: 키오스크(Kiosk 폴더 아래)·NPC(Merchant 태그 Model 또는 Head 가 있는 Model)·광석 Body·SpawnLocation·Baseplate.
+--   충돌 파트는 Ground/Cliff/Structure 중 하나. 태그 요구만 면제: 키오스크(Kiosk 폴더 아래)·NPC(Merchant 태그 Model, 이름이 Keeper 인 Model)·광석 Body·SpawnLocation·Baseplate.
+--   Head 부품이 있다는 이유로는 면제하지 않는다. 다른 면제는 opts.exempt(part) 가 true 일 때만(예: T09·Z5b 가 정한 소품).
 --   장식(충돌 없음)은 CanQuery false + 충돌 태그 없음. opts.decorQueryOk(part) 가 true 이면 장식의 CanQuery true 를 허용한다(광석 템플릿 등).
---   opts.exempt(part) 가 true 이면 태그 요구를 면제한다. 반환: 위반 목록, 검사한 BasePart 수
+--   반환: 위반 목록, 검사한 BasePart 수, 상태. root 가 nil 이면(점검할 폴더가 아직 없음) 검사하지 않고 {}, 0, "SKIP" 을 돌려준다(정상이면 상태는 nil).
 local COLL_TAGS = { Ground = true, Cliff = true, Structure = true }
 local function tagExempt(d, opts)
 	if d:IsA("SpawnLocation") or d.Name == "Baseplate" then return true end
 	if opts and opts.exempt and opts.exempt(d) then return true end
 	local cur = d.Parent
-	while cur and cur ~= workspace do
+	for _ = 1, 256 do -- 부모를 따라 올라가는 반복은 깊이 상한을 둔다(새 규칙 9)
+		if not cur or cur == workspace then break end
 		if cur.Name == "Kiosk" and cur:IsA("Folder") then return true end
-		if cur:IsA("Model") and (CollectionService:HasTag(cur, "Merchant") or cur:FindFirstChild("Head")) then return true end
+		if cur:IsA("Model") and (CollectionService:HasTag(cur, "Merchant") or cur.Name == "Keeper") then return true end
 		if cur:IsA("Model") and string.sub(cur.Name, 1, 4) == "Ore_" and d.Name == "Body" then return true end
 		cur = cur.Parent
 	end
 	return false
 end
 local function assertContract(root, opts)
+	if not root then return {}, 0, "SKIP" end
 	opts = opts or {}
 	local bad, n = {}, 0
 	local list = root:GetDescendants()
@@ -453,6 +479,8 @@ end
 
 -- rayGrid(): 4.4 BootCheck 와 같은 규칙. PlayArea x·z 2스터드 격자의 각 점에서 상자 윗면부터 아래로 상자 높이만큼
 --   mapRoots 만 대상으로 Raycast. 맞은 것이 없는 지점이 구멍이다. 반환: 구멍 수, 검사한 점 수, 첫 구멍 몇 개, 첫 충돌 파트 태그별 개수
+--   (ZoneData 의 PlayArea 가 없으면 nil = SKIP). mapRoots 에 Baseplate 가 들어 있어 지면이 비어도 Baseplate 가 맞는다: 지면 구멍은 99_validate 의
+--   '지면 광선 격자(Baseplate 제외)'가 잡는다. 반복마다 실제 시간 상한(20초)을 둔다(watchdog).
 local function rayGrid()
 	local area = zoneAreaPart()
 	if not area then return nil end
@@ -464,7 +492,9 @@ local function rayGrid()
 	local holes, total, firstHoles, byTag = 0, 0, {}, {}
 	local x0, z0 = c.X - s.X / 2, c.Z - s.Z / 2
 	local nx, nz = math.floor(s.X / 2), math.floor(s.Z / 2)
+	local t0 = os.clock()
 	for iz = 0, nz do
+		if os.clock() - t0 > 20 then error("watchdog: rayGrid") end
 		for ix = 0, nx do
 			local x, z = x0 + ix * 2, z0 + iz * 2
 			local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -h, 0), params)

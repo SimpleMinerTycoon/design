@@ -293,17 +293,15 @@ end
 temp.Parent = zone1
 task.wait()
 
--- ===== SpawnLocation: 위치·크기는 그대로, 색 Gold, 태그 ZoneArrival, 속성 Zone = 1, 기본 Decal 삭제 =====
+-- ===== SpawnLocation: 위치·크기는 그대로, 색 Gold, 태그 ZoneArrival, 속성 Zone = 1, 기본 Decal 삭제 (그 밖의 속성은 건드리지 않는다: 면 종류(TopSurface 등) 포함, 계획 3장) =====
 local sp = workspace:FindFirstChild("SpawnLocation")
 local decalsLeft = -1
 if sp then
 	sp.Color = PAL.Gold
-	sp.TopSurface = Enum.SurfaceType.Smooth
-	sp.BottomSurface = Enum.SurfaceType.Smooth
-	local dec = sp:FindFirstChildOfClass("Decal")
-	while dec do
+	for _ = 1, 16 do -- Decal 을 다 지울 때까지. 반복 상한을 둔다(새 규칙 9): Decal 이 16개를 넘는 일은 없다
+		local dec = sp:FindFirstChildOfClass("Decal")
+		if not dec then break end
 		dec:Destroy()
-		dec = sp:FindFirstChildOfClass("Decal")
 	end
 	CollectionService:AddTag(sp, "ZoneArrival")
 	sp:SetAttribute("Zone", ZONE.Id)

@@ -13,7 +13,7 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 | `20_cliffs.luau` | 절벽 콜라이더·면 장식·모자, 공사 울타리 뒤 투명 벽 | T05 |
 | `30_plaza.luau` | 광장·장터, 아치+타워, 키오스크+상인, 깊이 안내판, 화단, 귀환 제단, 임시 가판, 포탈 2, 공사 울타리, SpawnLocation 색·태그·속성·Decal 삭제 | T05 |
 | `60_ore_spawns.luau` | OreSpawn 192 + TempReserve 16 | T05 |
-| `99_validate.luau` | 개수·예산·계약·태그·구조 지점·스트리밍 검사(출력만) | T05 |
+| `99_validate.luau` | 개수·예산(목표 1,300 경고·한도 1,800 실패)·계약·태그·구조 지점·지면 광선 격자(Baseplate 제외)·스트리밍 검사와, T08 뒤에 쓰는 광석 템플릿 9·곡괭이 Tool 2 검사(폴더가 없거나 비어 있으면 SKIP). 출력만 한다 | T05 |
 | `tools/zone1_layout_check.py` | 패치·노드·구조 지점 계산과 검증(파이썬 표준 라이브러리만) | T05 |
 | `reference/*.luau` | 아트 레퍼런스(ArtReference) 빌드 | 기존 |
 | `40_landmarks`, `50_props`, `90_lighting` | 랜드마크·소품·조명 | T09 |
@@ -24,7 +24,7 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 1. 숫자 확인: `python -I tools/zone1_layout_check.py` (`모두 통과`). 배치를 바꿨으면 `--lua`로 데이터 파일을 다시 만든다.
 2. Studio(Edit, 플레이 중 금지)에서 **키트마다 한 번씩**: `05_zonedata` → `10_ground` → `20_cliffs` → `30_plaza` → `60_ore_spawns`. 키트끼리 의존은 없다(자기 폴더만 지우고 다시 만든다).
 3. 스트리밍 값(Q18, 아래 코드)을 한 번 쓴다.
-4. `99_validate`로 확인한다(`RESULT PASS 43 / FAIL 0`).
+4. `99_validate`로 확인한다(`RESULT PASS 45 / FAIL 0 / WARN 0 / SKIP 2`. SKIP 2는 T08 전이라 광석 템플릿·곡괭이 Tool 폴더가 비어 있어서다).
 
 **실행 문자열 = `lib/00_common.luau` + `data/zone1_layout.luau` + 키트 파일을 이 순서로 이어 붙인 것**이다(`execute_luau`는 `require`가 안 된다). `99_validate`도 같다. 이어 붙인 전체가 하나의 함수 몸통이라 파일 맨 끝에 `return`을 두지 않고(`99_validate`·키트의 마지막 `return`만), 지역 변수는 200개를 넘기지 않는다. 키트 인자는 전역 `ARGS`(표)로 받는다(`ARGS.csv`, `ARGS.snap`).
 
@@ -64,18 +64,18 @@ workspace.StreamingTargetRadius = 1024
 | `BUILD_CONSTRUCTION_FENCE` | `true` (Q11) | false면 공사 울타리·표지·투명 벽 없이 소켓만 | `20_cliffs`, `30_plaza` |
 | `BUILD_SHOP_STALL` | `true` (Q17) | false면 임시 가판(`ShopStall`) 생략 | `30_plaza` |
 
-`99_validate`는 기대 개수를 스위치에서 계산한다. 복원(false) 경로는 T05가 한 번 시험했다(10_ground 74, 05_zonedata 59, OreSpawn 208, `99_validate` 43/0 통과, 되돌린 뒤 snapshot이 처음과 같음).
+`99_validate`는 기대 개수를 스위치에서 계산한다. 복원(false) 경로는 T05가 한 번 시험했다(10_ground 74, 05_zonedata 59, OreSpawn 208, 그때의 `99_validate` 43/0 통과, 되돌린 뒤 snapshot이 처음과 같음). 웨이브 1 마무리에서 보강한 검사(지면 격자·예산 판정·템플릿 검사)로는 복원 경로를 다시 돌리지 않았다(Studio 맵을 바꾸지 않는 결정).
 
 ## 공용 점검 함수 (T08·T09·Z5b가 재사용)
 
-키트 앞에 `lib/00_common.luau`를 이어 붙이면 쓸 수 있다. 점검할 폴더가 없으면 그 검사는 SKIP한다.
+키트 앞에 `lib/00_common.luau`를 이어 붙이면 쓸 수 있다. **점검할 루트(폴더)가 `nil`이면 그 검사는 SKIP한다**: `snapshot` → `nil, 0`, `assertNoExternalAssets`·`assertContract` → `{}, 0, "SKIP"`(세 번째 값이 `"SKIP"`이면 건너뛴 것이고, 정상이면 `nil`), `rayGrid` → `nil`. 호출한 쪽이 SKIP으로 적는다.
 
 | 함수 | 하는 일 |
 |---|---|
-| `snapshot(root)` | 이름·클래스·CFrame·Size·색·재질·속성·태그를 정렬해 합친 crc32와 인스턴스 수. 재실행이 같은 결과인지, 남의 폴더가 안 바뀌었는지 본다 |
-| `assertNoExternalAssets(root, opts)` | 허용 클래스(Part·WedgePart·CornerWedgePart·Model·Folder·SurfaceGui·TextLabel·UIStroke, NPC 2명의 Highlight, NPC Head 얼굴 Decal)만 허용. `opts.allow`·`opts.deny`로 루트별로 더하고 뺀다. 외부 에셋(`rbxassetid://`) 0 |
-| `assertContract(root, opts)` | Anchored, 충돌 파트는 `CanQuery` true + 태그 `Ground`/`Cliff`/`Structure`(면제: 키오스크 Base·Counter, NPC, 광석 Body, SpawnLocation, Baseplate는 태그만), `BarrierOnly`는 그 태그 하나만(`CanQuery` false), 장식은 충돌·질의·태그 없음. `opts.decorQueryOk`·`opts.exempt`로 루트별 예외를 둔다(광석 템플릿 등) |
-| `rayGrid()` | `PlayArea` 2스터드 격자의 각 점에서 상자 윗면부터 상자 높이만큼 `mapRoots`(태그 `MapRoot` 폴더 + SpawnLocation + Baseplate)만 대상으로 쏴 맞은 것이 없는 지점을 센다(4.4 BootCheck와 같은 규칙) |
+| `snapshot(root)` | 이름·클래스·CFrame·Size·색·재질·속성·태그를 정렬해 합친 crc32와 인스턴스 수. 재실행이 같은 결과인지, 남의 폴더가 안 바뀌었는지 본다. root가 nil이면 `nil, 0`(SKIP) |
+| `assertNoExternalAssets(root, opts)` | 반환 `위반 목록, 검사한 인스턴스 수, 상태`. 허용 클래스(Part·WedgePart·CornerWedgePart·Model·Folder·SurfaceGui·TextLabel·UIStroke, NPC 2명의 Highlight, NPC Head 얼굴 Decal)만 허용. `opts.allow`·`opts.deny`로 루트별로 더하고 뺀다. **허용한 클래스를 포함한 모든 대상**(root 자신과 자손)에서 `TextureId`·`TextureID`·`Texture`·`Image`·`MeshId`·`SoundId`를 `pcall`로 읽어 `rbxassetid`가 있으면 위반이다(내장 `rbxasset://`는 괜찮다). 속성 문자열과 폰트 Family도 본다. root가 nil이면 `{}, 0, "SKIP"` |
+| `assertContract(root, opts)` | 반환 `위반 목록, 검사한 BasePart 수, 상태`. Anchored, 충돌 파트는 `CanQuery` true + 태그 `Ground`/`Cliff`/`Structure`, `BarrierOnly`는 그 태그 하나만(`CanQuery` false), 장식은 충돌·질의·태그 없음. 태그 요구만 면제하는 것: 키오스크(Kiosk 폴더 아래), NPC(**`Merchant` 태그 Model, 이름이 `Keeper`인 Model**), 광석 Body, SpawnLocation, Baseplate. `Head` 부품이 있다는 이유로는 면제하지 않는다. `opts.decorQueryOk`·`opts.exempt(part)`로 루트별 예외를 둔다(광석 템플릿·소품 등). root가 nil이면 `{}, 0, "SKIP"` |
+| `rayGrid()` | `PlayArea` 2스터드 격자의 각 점에서 상자 윗면부터 상자 높이만큼 `mapRoots`(태그 `MapRoot` 폴더 + SpawnLocation + Baseplate)만 대상으로 쏴 맞은 것이 없는 지점을 센다(4.4 BootCheck와 같은 규칙). Baseplate가 늘 맞아서 **지면 구멍은 못 잡는다** → 지면 구멍은 `99_validate`의 '지면 광선 격자(Baseplate 제외)'가 잡는다. 반복에 실제 시간 상한 20초(watchdog) |
 | `assertNothingSecretInWorkspace()` | `Workspace`에 볼륨·마커·소켓 태그, `Phase2Action`·`Replaces`·`Phase`·`Place` 속성, 금지 이름이 있으면 목록으로 돌려준다 |
 
 ## 간판 문구와 StringKey (Q28)
@@ -98,8 +98,13 @@ workspace.StreamingTargetRadius = 1024
 
 ## 검증과 대조
 
-- `99_validate` 출력은 `PASS`/`FAIL` 한 줄씩과 마지막 `RESULT PASS n / FAIL m`이다. `ARGS = { csv = true }`면 OreSpawn 좌표 CSV(`CSV_ORE`)와 구조 지점 CSV(`CSV_RESCUE`)도 돌려준다. 이것을 파일로 저장해 `python -I tools/zone1_layout_check.py --csv`(활성 192), `--rescue`(활성 구조 지점 44)와 0.1 이내로 대조한다(T05 결과: 최대 차이 0.05, 구조 지점은 값이 같다).
-- `ARGS = { snap = true }`면 키트 폴더 6곳의 snapshot 해시만 돌려준다. 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다.
+- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. 지금(T08 전) 결과는 `RESULT PASS 45 / FAIL 0 / WARN 0 / SKIP 2`다.
+- 태그 개수는 Workspace 쪽(`Merchant`·`Portal`·`ZoneArrival`·`ShopStall`·`MapRoot`)을 **Workspace 안에서만**, ZoneData 쪽(`PlayArea` 1·`BandZone` 3·`PlaceZone` 1·`GuideMarker` 4·`Socket` 4)을 **ZoneData.Zone1 안에서만** 센다. 볼륨·마커·소켓 태그는 Workspace 안에 0이다. 다른 작업의 임시 인스턴스가 게임 어딘가에 같은 태그를 달고 있어도 흔들리지 않는다.
+- 예산은 'Zone1 정적 렌더 합계'(Zone1 아래 투명하지 않은 BasePart, 광석 제외) 하나를 목표 1,300(넘으면 `WARN`)과 한도 1,800(넘으면 `FAIL`)로 따로 판정하고, 이 키트(T05) 몫(538)은 `INFO`로 따로 적는다. Highlight 기대 개수는 스위치에서 계산한다(`1 + (BUILD_SHOP_STALL ? 1 : 0)`).
+- 지면 광선 격자 두 가지: `rayGrid`(BootCheck 규칙, Baseplate 포함 → 구멍 0이어야 하지만 지면 구멍은 못 잡는다)와 **'지면 광선 격자(Baseplate 제외)'**(걷는 폴리곤 안 2스터드 격자 점마다 PlayArea 윗면에서 쏴, 대상 = Zone1 아래 태그 `Ground` 파트 + SpawnLocation. 맞은 것이 없으면 지면 구멍). 지금 맵: 점 14,239, 구멍 0, 맞은 곳 Slabs 12,575·Floors 1,399·Sills 216·SpawnLocation 49. `ARGS = { control = true }`면 슬랩 `G2_Lime`을 대상에서 빼는 가상 구멍으로 이 검사를 시험한다(맵은 안 바뀐다. 지금 Baseplate 제외 격자는 2,288점을 잡고, Baseplate를 넣으면 0점으로 가려진다).
+- 광석 템플릿·곡괭이 Tool 검사(레벨 디자인 §6.4): `ServerStorage.Assets.Ores`에 `Ore_<Stone|Coal|Copper>_V1~3` 9개(Model, `PrimaryPart = Base`, 속성 `Width`·`HalfHeight`(숫자), Atomic, 스크립트·Sound·Highlight 0), `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01`·`Pickaxe_02`(Tool, `Handle`, BasePart 13, 모두 `Massless`). **폴더가 없거나 비어 있으면 `SKIP`**(T08 전). `ARGS = { oresRoot = <폴더>, pickaxesRoot = <폴더> }`로 다른 폴더를 검사할 수 있다(검사 코드 자체 시험용).
+- `ARGS = { csv = true }`면 OreSpawn 좌표 CSV(`CSV_ORE`)와 구조 지점 CSV(`CSV_RESCUE`)도 돌려준다. 이것을 파일로 저장해 `python -I tools/zone1_layout_check.py --csv`(활성 192), `--rescue`(활성 구조 지점 44)와 0.1 이내로 대조한다(T05 결과: 최대 차이 0.05, 구조 지점은 값이 같다).
+- `ARGS = { snap = true }`면 키트 폴더 6곳의 snapshot 해시만 돌려준다. 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값: Ground c22f239e/75, Cliffs 4e487b88/303, Plaza 16927221/123, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63(웨이브 1 검수 때와 같다).
 - 미러 파일은 Studio 단계 파일(`Source`)과 글자 하나까지 같다. 로컬 서명: `python -I -c "import sys,zlib;b=open(sys.argv[1],'rb').read();print(len(b),b.count(10),format(zlib.crc32(b)&0xffffffff,'08x'))" <파일>`.
 
 ## 규칙 요약
@@ -108,4 +113,6 @@ workspace.StreamingTargetRadius = 1024
 - 볼륨·마커·소켓·구조 지점은 `Workspace`가 아니라 `ServerStorage.ZoneData.Zone1`(투명, 충돌·질의·접촉 끔, `Locked`).
 - 스크립트·Sound·MeshPart·Union·Texture 0. NPC 2명의 얼굴 Decal(`rbxasset://textures/face.png`)과 Highlight만 예외.
 - 키트는 자기 폴더만 지우고 다시 만든다. `Workspace.Zone1`은 공유 폴더라 속성 `Zone = 1`과 태그 `MapRoot`만 붙인다.
+- SpawnLocation은 위치·크기 그대로, 색·태그·속성 `Zone`·기본 Decal 삭제만 바꾼다(면 종류 `TopSurface`·`BottomSurface` 같은 다른 속성은 쓰지 않는다. 계획 3장).
+- `execute_luau`에서 도는 모든 반복에는 상한이 있다(계획 8장 (9)): 부모를 따라 오르거나 자식을 지우는 반복은 `for` 횟수 상한(16·256), 격자 광선 반복은 `os.clock()` 기준 실제 시간 상한 20초(`error("watchdog: …")`). 한 번 실행은 30초 안이고, 돌려주는 문자열은 유효한 UTF-8이다.
 - 큰 빌드 뒤에는 CEO가 Studio에서 저장(Ctrl+S)해야 남는다.

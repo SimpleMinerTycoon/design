@@ -1,15 +1,29 @@
 --!nocheck
 -- 99_validate.luau : 존 1 맵 기본 키트 검증 (디자인팀, 웨이브 1 T05). 읽기만 한다(아무것도 고치지 않는다). Edit 모드에서 실행.
 -- 기대 개수는 스위치에서 계산한다: RESERVE_E07_E10 = true 이면 OreSpawn 활성 192(80/48/64) + 예비 16(E07·E10 TempReserve), false 이면 208(96/48/64).
--- 검사: 개수·예산·Anchored·CanQuery·충돌 태그·볼륨 위치(Workspace 에 볼륨·마커·소켓 0)·스크립트/외부 에셋 0·MapRoot·ShopStall·스트리밍 값·구조 지점(PF-52)·공용 점검 함수.
+-- 검사: 개수·예산·Anchored·CanQuery·충돌 태그·볼륨 위치(Workspace 에 볼륨·마커·소켓 0)·스크립트/외부 에셋 0·MapRoot·ShopStall·스트리밍 값·구조 지점(PF-52)·
+--   지면 광선 격자(BootCheck 규칙 + Baseplate 제외)·공용 점검 함수, 그리고 T08 뒤에 쓰이는 광석 템플릿 9개·곡괭이 Tool 2개(폴더가 없거나 비어 있으면 SKIP).
+-- 출력: 줄마다 PASS / FAIL / WARN(목표 초과 같은 경고. FAIL 로 세지 않는다) / SKIP(점검할 폴더가 아직 없다) / INFO, 마지막 줄 RESULT PASS n / FAIL m / WARN w / SKIP s.
 -- ARGS.csv = true: OreSpawn 좌표 CSV 와 구조 지점 CSV 도 돌려준다(도구 zone1_layout_check.py --csv / --rescue 와 0.1 이내 대조).
 -- ARGS.snap = true: 키트별 snapshot 해시만 돌려준다(재실행 같은 결과, 남의 폴더 변경 0 확인용).
--- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 실행.
+-- ARGS.control = true: 지면 광선 격자의 대조 시험(가상 구멍, 맵은 바꾸지 않는다)도 같이 돌린다.
+-- ARGS.oresRoot / ARGS.pickaxesRoot = Instance: 템플릿·Tool 검사의 폴더를 바꾼다(검사 코드 자체 시험용. 기본 ServerStorage.Assets.Ores / ReplicatedStorage.Assets.Pickaxes).
+-- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 실행. 반복에는 실제 시간 상한(watchdog)을 둔다(계획 8장 (9)).
 
-local rows, fails = {}, 0
+local rows, fails, warns, skips = {}, 0, 0, 0
 local function check(name, pass, detail)
 	if not pass then fails += 1 end
 	rows[#rows + 1] = string.format("%s %s %s", pass and "PASS" or "FAIL", name, detail or "")
+end
+-- 목표 초과 같은 경고: 통과면 PASS, 아니면 WARN (FAIL 로 세지 않는다)
+local function warnCheck(name, pass, detail)
+	if not pass then warns += 1 end
+	rows[#rows + 1] = string.format("%s %s %s", pass and "PASS" or "WARN", name, detail or "")
+end
+-- 점검할 폴더가 아직 없어 건너뛴 검사 (PASS 도 FAIL 도 아니다)
+local function skipCheck(name, why)
+	skips += 1
+	rows[#rows + 1] = string.format("SKIP %s %s", name, why or "")
 end
 local function info(name, detail)
 	rows[#rows + 1] = string.format("INFO %s %s", name, detail or "")
@@ -31,6 +45,8 @@ if not zone1 or not zdz then
 end
 local ground, cliffs, plaza = zone1:FindFirstChild("Ground"), zone1:FindFirstChild("Cliffs"), zone1:FindFirstChild("Plaza")
 local spawnsF, temp = zone1:FindFirstChild("OreSpawns"), zone1:FindFirstChild("TempPhase1")
+local sp = workspace:FindFirstChild("SpawnLocation")
+local bp = workspace:FindFirstChild("Baseplate")
 
 if ARGS.snap then
 	local out = {}
@@ -99,17 +115,24 @@ for _, d in ipairs(ground:GetDescendants()) do
 end
 check("흙 원판 = 활성 패치 x 2 (예비는 만들지 않음)", dirtCount == expDirtPatches * 2, string.format("%d (기대 %d)", dirtCount, expDirtPatches * 2))
 
--- 3) 태그 개수 (4.2절)
+-- 3) 태그 개수 (4.2절). Workspace 쪽 태그는 Workspace 안만, ZoneData 쪽은 ZoneData.Zone1 안만 센다
+--    (다른 작업의 임시 인스턴스가 게임 어딘가에 같은 태그를 달고 있어도 흔들리지 않는다)
 local merchantModel = plaza:FindFirstChild("Kiosk") and plaza.Kiosk:FindFirstChild("Merchant")
 local portalModel = temp:FindFirstChild("Portal2")
 local stallModel = temp:FindFirstChild("Stall")
-check("태그 Merchant 1 (Plaza.Kiosk.Merchant)", countTag("Merchant") == 1 and merchantModel ~= nil and CollectionService:HasTag(merchantModel, "Merchant"), tostring(countTag("Merchant")))
-check("태그 Portal 1 (TempPhase1.Portal2)", countTag("Portal") == 1 and portalModel ~= nil and CollectionService:HasTag(portalModel, "Portal"), tostring(countTag("Portal")))
-check("태그 ZoneArrival 1 (SpawnLocation)", countTag("ZoneArrival") == 1 and CollectionService:HasTag(workspace.SpawnLocation, "ZoneArrival"), tostring(countTag("ZoneArrival")))
-check("태그 ShopStall (BUILD_SHOP_STALL)", countTag("ShopStall") == (BUILD_SHOP_STALL and 1 or 0), tostring(countTag("ShopStall")))
-check("ZoneData 태그 PlayArea 1·BandZone 3·PlaceZone 1·GuideMarker 4·Socket 4", countTag("PlayArea", zdz) == 1 and countTag("BandZone", zdz) == 3 and countTag("PlaceZone", zdz) == 1 and countTag("GuideMarker", zdz) == 4 and countTag("Socket", zdz) == 4,
-	string.format("%d/%d/%d/%d/%d", countTag("PlayArea", zdz), countTag("BandZone", zdz), countTag("PlaceZone", zdz), countTag("GuideMarker", zdz), countTag("Socket", zdz)))
-check("볼륨·마커·소켓 태그는 ZoneData 밖에 0 (SB-SV-09)", countTag("PlayArea") == 1 and countTag("BandZone") == 3 and countTag("PlaceZone") == 1 and countTag("GuideMarker") == 4 and countTag("Socket") == 4, "")
+check("태그 Merchant 1 (Workspace 안, Plaza.Kiosk.Merchant)", countTag("Merchant", workspace) == 1 and merchantModel ~= nil and CollectionService:HasTag(merchantModel, "Merchant"), tostring(countTag("Merchant", workspace)))
+check("태그 Portal 1 (Workspace 안, TempPhase1.Portal2)", countTag("Portal", workspace) == 1 and portalModel ~= nil and CollectionService:HasTag(portalModel, "Portal"), tostring(countTag("Portal", workspace)))
+check("태그 ZoneArrival 1 (Workspace 안, SpawnLocation)", countTag("ZoneArrival", workspace) == 1 and sp ~= nil and CollectionService:HasTag(sp, "ZoneArrival"), tostring(countTag("ZoneArrival", workspace)))
+check("태그 ShopStall (Workspace 안, BUILD_SHOP_STALL)", countTag("ShopStall", workspace) == (BUILD_SHOP_STALL and 1 or 0), tostring(countTag("ShopStall", workspace)))
+local zdTags, zdWant = { "PlayArea", "BandZone", "PlaceZone", "GuideMarker", "Socket" }, { 1, 3, 1, 4, 4 }
+local zdGot, wsGot, zdOk, wsOk = {}, {}, true, true
+for i, tag in ipairs(zdTags) do
+	zdGot[i], wsGot[i] = countTag(tag, zdz), countTag(tag, workspace)
+	if zdGot[i] ~= zdWant[i] then zdOk = false end
+	if wsGot[i] ~= 0 then wsOk = false end
+end
+check("ZoneData.Zone1 안 태그 PlayArea 1·BandZone 3·PlaceZone 1·GuideMarker 4·Socket 4", zdOk, table.concat(zdGot, "/"))
+check("볼륨·마커·소켓 태그는 Workspace 안에 0 (SB-SV-09)", wsOk, table.concat(wsGot, "/"))
 local secret = assertNothingSecretInWorkspace()
 check("Workspace 에 볼륨·마커·소켓·Phase2Action·금지 이름 0 (SB-SV-09)", #secret == 0, #secret == 0 and "" or secret[1])
 
@@ -157,22 +180,21 @@ end
 local fenceModel = temp:FindFirstChild("Fence")
 local barriers = cliffs:FindFirstChild("Barriers")
 check("공사 울타리·표지·투명 벽 (BUILD_CONSTRUCTION_FENCE)", (fenceModel ~= nil) == BUILD_CONSTRUCTION_FENCE and (barriers ~= nil) == BUILD_CONSTRUCTION_FENCE, string.format("Fence %s, Barriers %s", tostring(fenceModel ~= nil), tostring(barriers ~= nil)))
-local sp = workspace.SpawnLocation
-check("SpawnLocation: 위치 (0,0.5,0)·크기 (12,1,12) 그대로, 색 Gold, 속성 Zone=1, Decal 0", near(sp.Position, V(0, 0.5, 0), 0.001) and sp.Size == V(12, 1, 12) and sp.Color == PAL.Gold and sp:GetAttribute("Zone") == 1 and sp:FindFirstChildOfClass("Decal") == nil, tostring(sp.Position))
-local bp = workspace.Baseplate
-check("Baseplate: Texture 0, 색 OuterGround, 위치·크기 그대로", bp:FindFirstChildOfClass("Texture") == nil and bp.Color == PAL.OuterGround and bp.Size == V(2048, 16, 2048) and near(bp.Position, V(0, -8, 0), 0.001), "")
+check("SpawnLocation: 위치 (0,0.5,0)·크기 (12,1,12) 그대로, 색 Gold, 속성 Zone=1, Decal 0", sp ~= nil and near(sp.Position, V(0, 0.5, 0), 0.001) and sp.Size == V(12, 1, 12) and sp.Color == PAL.Gold and sp:GetAttribute("Zone") == 1 and sp:FindFirstChildOfClass("Decal") == nil, sp and tostring(sp.Position) or "없음")
+check("Baseplate: Texture 0, 색 OuterGround, 위치·크기 그대로", bp ~= nil and bp:FindFirstChildOfClass("Texture") == nil and bp.Color == PAL.OuterGround and bp.Size == V(2048, 16, 2048) and near(bp.Position, V(0, -8, 0), 0.001), bp and "" or "없음")
 
--- 5) 계약: Anchored·CanQuery·충돌 태그, 외부 에셋, 스크립트 0
+-- 5) 계약: Anchored·CanQuery·충돌 태그, 외부 에셋, 스크립트 0 (루트가 nil 이면 공용 함수가 SKIP 을 돌려주므로 위 4)에서 이미 FAIL 로 적혔다)
 local contractBad, nParts = assertContract(zone1)
 local zdBad = assertContract(zdz)
 local spBad = assertContract(sp)
 local bpBad = assertContract(bp)
 check("계약(Anchored, 충돌 파트 CanQuery true + Ground/Cliff/Structure 태그, BarrierOnly 하나만, 장식 CanQuery false) Zone1", #contractBad == 0, string.format("검사 %d 파트, 위반 %d %s", nParts, #contractBad, contractBad[1] or ""))
 check("계약 ZoneData.Zone1 (전부 충돌·질의·접촉 끔)", #zdBad == 0, zdBad[1] or "")
-check("계약 SpawnLocation·Baseplate (Anchored, CanQuery)", #spBad == 0 and #bpBad == 0, (spBad[1] or "") .. (bpBad[1] or ""))
-local extBad = assertNoExternalAssets(zone1)
-local extBadZd = assertNoExternalAssets(zdz)
-check("무료 모델·외부 에셋·MeshPart·Union·Texture·Sound·Script 0, 허용 클래스만 (SB-EV-04)", #extBad == 0 and #extBadZd == 0, extBad[1] or extBadZd[1] or "")
+check("계약 SpawnLocation·Baseplate (Anchored, CanQuery)", sp ~= nil and bp ~= nil and #spBad == 0 and #bpBad == 0, (spBad[1] or "") .. (bpBad[1] or ""))
+local extBad, extN = assertNoExternalAssets(zone1)
+local extBadZd, extNZd = assertNoExternalAssets(zdz)
+check("무료 모델·외부 에셋(허용 클래스 밖, 속성 TextureId·Texture·Image·MeshId·SoundId 의 rbxassetid)·MeshPart·Union·Texture·Sound·Script 0 (SB-EV-04)", #extBad == 0 and #extBadZd == 0,
+	string.format("검사 %d + %d 인스턴스, 위반 %d %s", extN, extNZd, #extBad + #extBadZd, extBad[1] or extBadZd[1] or ""))
 local scripts = 0
 for _, root in ipairs({ zone1, zdz }) do
 	for _, d in ipairs(root:GetDescendants()) do
@@ -181,8 +203,10 @@ for _, root in ipairs({ zone1, zdz }) do
 end
 check("스크립트·Sound 0 (Zone1, ZoneData.Zone1)", scripts == 0, tostring(scripts))
 
--- 6) 예산 (레벨 디자인 §6.1)
-local render, hiddenN, neon, guis, highlights = 0, 0, 0, 0, 0
+-- 6) 예산 (레벨 디자인 §6.1). 'Zone1 정적 렌더 합계' = Workspace.Zone1 아래 투명하지 않은 BasePart 수(광석은 서버가 Workspace.Nodes 에 만들므로 뺀다).
+--    목표 1,300(넘으면 WARN)과 한도 1,800(넘으면 FAIL)을 따로 판정한다. 이 키트(T05) 몫은 INFO 로 따로 적는다
+local render, kitRender, hiddenN, neon, guis, highlights = 0, 0, 0, 0, 0, 0
+local kitFolders = { ground, cliffs, plaza, temp, spawnsF }
 local transBad = {}
 for _, d in ipairs(zone1:GetDescendants()) do
 	if d:IsA("BasePart") then
@@ -190,6 +214,12 @@ for _, d in ipairs(zone1:GetDescendants()) do
 			hiddenN += 1
 		else
 			render += 1
+			for _, f in ipairs(kitFolders) do
+				if d:IsDescendantOf(f) then
+					kitRender += 1
+					break
+				end
+			end
 		end
 		if d.Material == Enum.Material.Neon then neon += 1 end
 		if d.Transparency > 0 and not (d:IsDescendantOf(spawnsF) or CollectionService:HasTag(d, "BarrierOnly") or d.Name == "Face" or d.Name == "Fog") then transBad[#transBad + 1] = d.Name end
@@ -199,9 +229,12 @@ for _, d in ipairs(zone1:GetDescendants()) do
 		highlights += 1
 	end
 end
-check("정적 렌더 부품(Zone1, 광석 제외) <= 1,800 (이 키트 몫)", render <= 1800, string.format("%d (이 키트 몫. 전체 목표 약 1,240)", render))
+warnCheck("Zone1 정적 렌더 합계 <= 목표 1,300 (넘으면 WARN)", render <= 1300, string.format("%d (목표 1,300)", render))
+check("Zone1 정적 렌더 합계 <= 한도 1,800 (넘으면 FAIL)", render <= 1800, string.format("%d (한도 1,800)", render))
+info("Zone1 정적 렌더 합계 중 이 키트(T05) 몫", string.format("%d (Ground·Cliffs·Plaza·TempPhase1·OreSpawns). 나머지 %d는 다른 작업(랜드마크·소품 등)", kitRender, render - kitRender))
 check("투명 예외는 Face·Fog 뿐(마커·OreSpawn·BarrierOnly 제외)", #transBad == 0, transBad[1] or "")
-check("Neon <= 120 / 정적 SurfaceGui <= 12 / Highlight 2(NPC) / ParticleEmitter·Light 0", neon <= 120 and guis <= 12 and highlights == 2, string.format("Neon %d, SurfaceGui %d, Highlight %d", neon, guis, highlights))
+local expHL = 1 + (BUILD_SHOP_STALL and 1 or 0)
+check("Neon <= 120 / 정적 SurfaceGui <= 12 / Highlight 기대 개수(상인 1 + 가판 Keeper 1, BUILD_SHOP_STALL 에 따름)", neon <= 120 and guis <= 12 and highlights == expHL, string.format("Neon %d, SurfaceGui %d, Highlight %d (기대 %d)", neon, guis, highlights, expHL))
 info("부품 수", string.format("Zone1 렌더 %d + 투명 마커·벽 %d (Ground %d, Cliffs %d, Plaza %d, TempPhase1 %d, OreSpawns %d), ZoneData %d",
 	render, hiddenN, #ground:GetDescendants(), #cliffs:GetDescendants(), #plaza:GetDescendants(), #temp:GetDescendants(), #spawnsF:GetDescendants(), #zdz:GetDescendants()))
 
@@ -228,6 +261,10 @@ check("상인에서 가장 가까운 활성 노드 >= 25 (UI 요청)", nearest >
 -- 9) 구조 지점 (4.7, PF-52)
 local rescueF = zdz:FindFirstChild("Rescue")
 local playArea = zdz:FindFirstChild("PlayArea")
+if not playArea then
+	check("ZoneData.Zone1.PlayArea 있음", false, "")
+	return table.concat(rows, "\n") .. "\nFAIL PlayArea 가 없어 나머지 검사를 건너뛴다"
+end
 local rescue = rescueF and rescueF:GetChildren() or {}
 local roadN, edgeN = 0, 0
 for _, r in ipairs(rescue) do
@@ -284,12 +321,81 @@ end
 check("구조 지점 덮개: 활성 OreSpawn 모두 반경 30 안에 1개 이상 (0인 노드 0개, PF-52)", zeroNodes == 0, string.format("0인 노드 %d개, 평균 %.1f개", zeroNodes, #activeSpawns > 0 and sumCov / #activeSpawns or 0))
 info("구조 지점 덮개 표", string.format("반경 30 안 구조 지점 수별 노드 수: 0개 %d / 1개 %d / 2개 %d / 3개 %d / 4개 %d / 5개 이상 %d", hist[0] or 0, hist[1] or 0, hist[2] or 0, hist[3] or 0, hist[4] or 0, hist[5] or 0))
 
--- 10) 광선 격자 (4.4 BootCheck 와 같은 규칙, SB-MV-15 ③)
+-- 10) 광선 격자 (4.4 BootCheck 와 같은 규칙, SB-MV-15 ③). 대상에 Baseplate 가 들어 있어 지면이 비어도 Baseplate 가 맞는다 -> 지면 구멍은 아래 10b 가 잡는다
 local holes, total, firstHoles, byTag = rayGrid()
 local tagInfo = {}
 for k, v in pairs(byTag or {}) do tagInfo[#tagInfo + 1] = k .. "=" .. v end
 table.sort(tagInfo)
-check("rayGrid: PlayArea 2스터드 격자 맞은 것 없는 지점 0", holes == 0, string.format("점 %d, 구멍 %d %s, 첫 맞은 파트 태그 %s", total or 0, holes or -1, table.concat(firstHoles or {}, ""), table.concat(tagInfo, " ")))
+check("rayGrid(BootCheck 규칙): PlayArea 2스터드 격자 맞은 것 없는 지점 0", holes == 0, string.format("점 %d, 구멍 %d %s, 첫 맞은 파트 태그 %s", total or 0, holes or -1, table.concat(firstHoles or {}, ""), table.concat(tagInfo, " ")))
+
+-- 10b) 지면 광선 격자, Baseplate 제외 (W1-58). 걷는 폴리곤(LAYOUT.Polygon) 안의 2스터드 격자 점마다 PlayArea 윗면에서 아래로 쏜다.
+--      대상은 Zone1 아래 태그 Ground 파트(슬랩·문턱·광장 바닥)와 SpawnLocation 뿐이다(Baseplate·절벽·구조물 제외). 맞은 것이 없으면 지면 구멍이다.
+do
+	local c, s = playArea.Position, playArea.Size
+	local top, h = c.Y + s.Y / 2, s.Y
+	local x0, z0 = c.X - s.X / 2, c.Z - s.Z / 2
+	local nx, nz = math.floor(s.X / 2), math.floor(s.Z / 2)
+	local walk = {}
+	for _, inst in ipairs(CollectionService:GetTagged("Ground")) do
+		if inst:IsA("BasePart") and inst:IsDescendantOf(zone1) then walk[#walk + 1] = inst end
+	end
+	local nGround = #walk
+	if sp then walk[#walk + 1] = sp end
+	local t0 = os.clock()
+	local function grid(list)
+		local gp = RaycastParams.new()
+		gp.FilterType = Enum.RaycastFilterType.Include
+		gp.FilterDescendantsInstances = list
+		local n, miss, firstMiss, by, minY, maxY = 0, 0, {}, {}, math.huge, -math.huge
+		for iz = 0, nz do
+			if os.clock() - t0 > 20 then error("watchdog: groundGrid") end
+			for ix = 0, nx do
+				local x, z = x0 + ix * 2, z0 + iz * 2
+				if inPoly(LAYOUT.Polygon, x, z) then
+					n += 1
+					local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -h, 0), gp)
+					if not hit then
+						miss += 1
+						if #firstMiss < 5 then firstMiss[#firstMiss + 1] = string.format("(%.0f,%.0f)", x, z) end
+					else
+						local inst = hit.Instance
+						local key = inst == sp and "SpawnLocation" or (inst.Parent and inst.Parent.Name or "?")
+						by[key] = (by[key] or 0) + 1
+						minY, maxY = math.min(minY, hit.Position.Y), math.max(maxY, hit.Position.Y)
+					end
+				end
+			end
+			if iz % 20 == 19 then task.wait() end
+		end
+		return n, miss, firstMiss, by, minY, maxY
+	end
+	local n, miss, firstMiss, by, minY, maxY = grid(walk)
+	local byInfo = {}
+	for k, v in pairs(by) do byInfo[#byInfo + 1] = k .. "=" .. v end
+	table.sort(byInfo)
+	check("지면 광선 격자(Baseplate 제외): 걷는 폴리곤 안 2스터드 격자 점이 모두 Zone1 Ground 파트·SpawnLocation 에 맞는다(구멍 0)", n > 0 and miss == 0,
+		string.format("점 %d, 구멍 %d %s, 맞은 곳 %s, 높이 %.2f~%.2f, 대상 Ground 파트 %d + SpawnLocation", n, miss, table.concat(firstMiss, ""), table.concat(byInfo, " "), minY, maxY, nGround))
+	if ARGS.control then
+		-- 대조 시험(맵은 바꾸지 않는다): 슬랩 G2_Lime 을 대상에서 빼서 가상 구멍을 만든다. Baseplate 를 넣으면(BootCheck 규칙) 구멍이 가려진다
+		local slabsF = ground:FindFirstChild("Slabs")
+		local slabG2 = slabsF and slabsF:FindFirstChild("G2_Lime")
+		if slabG2 then
+			local without, withBp = {}, {}
+			for _, inst in ipairs(walk) do
+				if inst ~= slabG2 then
+					without[#without + 1] = inst
+					withBp[#withBp + 1] = inst
+				end
+			end
+			if bp then withBp[#withBp + 1] = bp end
+			local _, missA = grid(without)
+			local _, missB = grid(withBp)
+			check("지면 격자 대조 시험(가상 구멍: G2_Lime 슬랩을 대상에서 뺌, 맵은 그대로)", missA > 0 and missB == 0, string.format("Baseplate 제외 격자는 구멍 %d점을 잡고, Baseplate 를 넣으면(BootCheck 규칙) %d점(가려짐)", missA, missB))
+		else
+			skipCheck("지면 격자 대조 시험", "Ground.Slabs.G2_Lime 이 없다")
+		end
+	end
+end
 
 -- 11) 키트 폴더 구조 (이름 중복 없음)
 local dup = 0
@@ -302,12 +408,72 @@ for _, d in ipairs(zone1:GetDescendants()) do
 end
 check("같은 부모 아래 이름 중복 0 (Zone1)", dup == 0, tostring(dup))
 
+-- 12) 광석 템플릿·곡괭이 Tool (레벨 디자인 §6.4 '템플릿'·'Tool' 행, 계획 4.7). T08 뒤에 의미가 있다: 폴더가 없거나 비어 있으면 SKIP(T08 전)
+do
+	local assetsS = ServerStorage:FindFirstChild("Assets")
+	local oresF = ARGS.oresRoot or (assetsS and assetsS:FindFirstChild("Ores"))
+	if not oresF or #oresF:GetChildren() == 0 then
+		skipCheck("광석 템플릿 9개 (ServerStorage.Assets.Ores)", oresF and "폴더가 비어 있다(T08 전)" or "폴더가 없다(T08 전)")
+	else
+		local badT, foundT = {}, 0
+		for _, oreId in ipairs({ "Stone", "Coal", "Copper" }) do
+			for v = 1, 3 do
+				local nm = string.format("Ore_%s_V%d", oreId, v)
+				local m = oresF:FindFirstChild(nm)
+				if not (m and m:IsA("Model")) then
+					badT[#badT + 1] = nm .. " 없음(Model 아님)"
+				else
+					foundT += 1
+					if not (m.PrimaryPart and m.PrimaryPart.Name == "Base") then badT[#badT + 1] = nm .. " PrimaryPart 가 Base 아님" end
+					if type(m:GetAttribute("Width")) ~= "number" or type(m:GetAttribute("HalfHeight")) ~= "number" then badT[#badT + 1] = nm .. " Width·HalfHeight 속성(숫자) 없음" end
+					if m.ModelStreamingMode ~= Enum.ModelStreamingMode.Atomic then badT[#badT + 1] = nm .. " Atomic 아님" end
+					for _, d in ipairs(m:GetDescendants()) do
+						if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("Highlight") then
+							badT[#badT + 1] = nm .. " 에 금지 클래스 " .. d.ClassName
+							break
+						end
+					end
+				end
+			end
+		end
+		check("광석 템플릿 9개: Ore_<Stone|Coal|Copper>_V1~3 Model, PrimaryPart = Base, 속성 Width·HalfHeight(숫자), Atomic, 스크립트·Sound·Highlight 0", #badT == 0,
+			string.format("템플릿 %d/9 %s", foundT, table.concat(badT, "; ", 1, math.min(#badT, 3))))
+	end
+	local repA = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+	local pickF = ARGS.pickaxesRoot or (repA and repA:FindFirstChild("Pickaxes"))
+	if not pickF or #pickF:GetChildren() == 0 then
+		skipCheck("곡괭이 Tool 2개 (ReplicatedStorage.Assets.Pickaxes)", pickF and "폴더가 비어 있다(T08 전)" or "폴더가 없다(T08 전)")
+	else
+		local badP, foundP = {}, 0
+		for _, nm in ipairs({ "Pickaxe_01", "Pickaxe_02" }) do
+			local t = pickF:FindFirstChild(nm)
+			if not (t and t:IsA("Tool")) then
+				badP[#badP + 1] = nm .. " 없음(Tool 아님)"
+			else
+				foundP += 1
+				local handle = t:FindFirstChild("Handle")
+				local nPartsT, nMassless = 0, 0
+				for _, d in ipairs(t:GetDescendants()) do
+					if d:IsA("BasePart") then
+						nPartsT += 1
+						if d.Massless then nMassless += 1 end
+					end
+				end
+				if not (handle and handle:IsA("BasePart")) then badP[#badP + 1] = nm .. " Handle 없음" end
+				if nPartsT ~= 13 then badP[#badP + 1] = string.format("%s 부품 %d (기대 13)", nm, nPartsT) end
+				if nMassless ~= nPartsT then badP[#badP + 1] = string.format("%s Massless 아닌 부품 %d", nm, nPartsT - nMassless) end
+			end
+		end
+		check("곡괭이 Tool 2개: Pickaxe_01·02 (Tool), Handle, 부품 13, 모든 부품 Massless", #badP == 0, string.format("Tool %d/2 %s", foundP, table.concat(badP, "; ", 1, math.min(#badP, 3))))
+	end
+end
+
 -- 결과
 local pass = 0
 for _, r in ipairs(rows) do
 	if string.sub(r, 1, 4) == "PASS" then pass += 1 end
 end
-rows[#rows + 1] = string.format("RESULT PASS %d / FAIL %d", pass, fails)
+rows[#rows + 1] = string.format("RESULT PASS %d / FAIL %d / WARN %d / SKIP %d", pass, fails, warns, skips)
 if ARGS.csv then
 	local csv = {}
 	for _, inst in ipairs(activeSpawns) do

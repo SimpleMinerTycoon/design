@@ -332,7 +332,7 @@ Theme.BagTierColor = { Colors.Gray, Colors.Sky, Colors.Brown }  -- 가방 1~3단
 | 립 | 바닥 5dp | 모든 판·버튼 |
 | 눌림 | 면 3dp 아래로, 립 2dp | 버튼 |
 | 그림자 | **쓰지 않는다**. 깊이는 립(바닥 5dp)과 모달 딤으로 낸다 | 오프셋 그림자 프레임은 z순서·레이아웃 문제를 만들고 Roblox UI에 기본 그림자가 없다 |
-| 강조 링 `Halo` | 카드보다 사방 4dp 큰 투명 Frame + `UICorner`(반지름 +4) + `UIStroke` Gold 3dp | 다음 업그레이드 카드. 자식이라 레이아웃에 영향이 없다 |
+| 강조 링 `Halo` | 카드보다 사방 4dp 큰 투명 Frame + `UICorner`(반지름 +4) + `UIStroke` Gold 3dp | 다음 업그레이드 카드. 자식이라 레이아웃에 영향이 없다. 바깥으로 4 + 3 = 7dp까지 그려지므로 이를 자르는 부모(`ScrollingFrame`)는 카드 둘레에 8dp 이상 여백을 둔다(§5.7.4) |
 | 딤 | Ink, 투명 0.45 | 모달 뒤 |
 | 기울임 | −2°~−4° | 리본·스탬프 한두 곳만 |
 | 간격 | 4dp 격자(4/8/12/16/24), 아이콘과 글자 6 | |
@@ -482,7 +482,7 @@ UI 코드는 `Sfx.play(key)`만 부른다. 에셋 ID는 `Client.Core.Sfx`(T04)�
 |---|---|
 | `Theme` | `Theme = { Colors, Rarity, Star, Font, Type, Shape, Motion, BagTierColor }`. 값은 깊게 동결(`table.freeze`)돼 있다. `Colors`·`Rarity`·`Star`는 §3.1, `Shape`는 §3.2, `Font`·`Type`은 §3.4, `Motion`은 §3.6, `BagTierColor`는 가방 1~3단계 몸통 색 3개(Gray, Sky, Brown) |
 | `IconKit` | `IconKit.build(name: string, sizeDp: number, color: Color3?) -> Frame`과 이름 목록 `IconKit.Names`(13종: Coin, Bag, Pickaxe, Shop, Gear, Lock, Check, Close, Pin, OreChip, Spark, Alert, Chevron). 돌려주는 Frame은 정사각(`Size` = `sizeDp`×`sizeDp`, 투명)이고 자식 `AspectRatio`, 속성 `IconName`이 있다. 부품은 비율로 놓아 크기가 달라도 같은 모양이다. `color`는 주색(몸통)만 바꾸고 외곽선(Ink)과 부속 색은 그대로다. 모르는 이름은 경고를 내고 빈 정사각 Frame을 돌려준다 |
-| 쓰는 법 | 아이콘마다 주색 부분 이름과 기본 색은 `IconKit.luau` 머리 주석에 있다. `Pin`은 뾰족한 쪽이 위(`Rotation` 0)를 보고 `Chevron`은 아래를 본다. 방향은 호출한 쪽이 `Rotation`으로 돌린다. **GuiObject의 `Rotation`은 `AnchorPoint`를 중심으로 돈다**(아이콘 안쪽 부품은 모두 AnchorPoint (0.5,0.5)이고, 돌릴 아이콘은 호출한 쪽도 AnchorPoint를 (0.5,0.5)로 둔다) |
+| 쓰는 법 | 아이콘마다 주색 부분 이름과 기본 색은 `IconKit.luau` 머리 주석에 있다. `Pin`은 뾰족한 쪽이 위(`Rotation` 0)를 보고 `Chevron`은 아래를 본다. 방향은 호출한 쪽이 `Rotation`으로 돌린다. **GuiObject의 `Rotation`은 `AnchorPoint`와 상관없이 늘 요소의 가운데를 중심으로 돈다**(Roblox 문서). 다른 점을 축으로 돌리려면 축 위치에 부모 Frame을 두고 그 Frame을 돌린다. `Rotation`이 0이 아닌 요소의 자손에서는 `ClipsDescendants`가 무시되니 Shop 아이콘(차양 `Awning`이 `ClipsDescendants`)과 그 조상은 돌리지 않는다 |
 | 판 만들기 | `departments/design/build/ui/lib/00_ui_common.luau`의 `Plate`가 §3.3 레시피(Base + Face [+ Gloss])를 만든다. 컨트롤러가 런타임에 같은 모양을 만들 때도 이 구조를 따른다. 빌드 때 Canvas 배율은 s = 1이다 |
 
 ---
@@ -831,14 +831,14 @@ ToastBanner (Plate Red, 240×76)
 | 층 | 인스턴스 | 규격 | 언제 |
 |---|---|---|---|
 | 핀 | `World_GuidePin` (BillboardGui, `Adornee` = 목표) | 56×72dp: `Pin` 36 + 이름 칩(Bold 12) + 거리(Caption 12). `AlwaysOnTop = true`, `MaxDistance = math.huge`. 위아래 ±6dp, 0.8초 Sine 흔들림 | 안내 대상이 있는 동안 |
-| 비콘 | `World_GuideBeacon` (클라이언트가 만드는 Part) | 원기둥 지름 4 × 높이 70스터드, Neon, 색 = 안내 종류 색, 투명도 0.55↔0.70 맥동 1.2초(LowFx는 정적 0.65). `CanCollide/CanQuery/CanTouch = false`, `CastShadow = false`. 목표 바닥에 세운다 | 상인·심층처럼 멀리서 보여야 하는 목표. 거리 ≤ 14스터드면 숨긴다 |
+| 비콘 | `World_GuideBeacon` (클라이언트가 만드는 Part) | 원기둥 지름 4 × 높이 70스터드, Neon, 색 = 안내 종류 색, 투명도 0.55↔0.70 맥동 1.2초(LowFx는 정적 0.65). `CanCollide/CanQuery/CanTouch = false`, `CastShadow = false`. 목표 바닥에 세운다 | 상인·포탈처럼 멀리서 보여야 하는 목표. 거리 ≤ 14스터드면 숨긴다 |
 | 가장자리 화살표 | `HudFx.Canvas.EdgeArrow` | `Pin` 모양 44×44 + 거리 라벨(Caption 12). 허용 영역(§4.1)의 경계에 붙고 목표 쪽으로 회전 | 목표가 화면 밖이거나 카메라 뒤일 때만 |
 
 | 안내 종류(`Names.GuideKind`) | 색 | 비콘 | 대상 |
 |---|---|---|---|
 | `merchant` | Gold | 있음 | `Merchant` 모델 위치 |
-| `node` | White 핀 + Sky 보조 | 없음 | 서버가 계산한 `GuideTarget`(가장 가까운 살아 있는 돌, 폴백은 서버 마커 `TutorialNode`) |
-| `point` | Orange | 있음 | 서버가 계산한 `GuideTarget`(심층 구리 등, 폴백은 서버 마커 `GuideDeep`). 옛 이름 `deep` |
+| `node` | White 핀 + Sky 보조 | 없음 | 단계의 `band`·`ore`에 맞는 가장 가까운 살아 있는 노드(입구 돌·중층 석탄·심층 구리). 폴백은 `TutorialNode`·`GuideMid`·`GuideDeep` |
+| `point` | Orange | 있음 | 서버가 계산한 `GuideTarget` 한 점. 1주 차 기본 9단계와 Z1 14단계는 쓰지 않는다(계획 4.3·4.4 `Names.GuideKind` 목록에만 있음) |
 | `shop` | — | 없음 | 핀 없음. 상점 버튼 배지를 강제로 켜고 카드 `Next`를 강조한다 |
 | `portal` | Sky | 있음 | 포탈 2 모델(태그 `Portal`) |
 | `none` | — | 없음 | 안내 없음 |
@@ -940,18 +940,18 @@ World_SellReceipt (BillboardGui, 상인 머리 위 +4스터드, Size (0,200,0,16
 |---|---|
 | `Header` | (0,0) 640×44. `Title`(Title 20 Ink, 왼쪽 16), `CoinMini`(Plate Navy 120×28, 오른쪽에서 64), `CloseButton`(Plate Red 36×36 + 히트 44, 오른쪽 8) |
 | `TabRail` | (12,52) 88×256. 탭 버튼 84×56, 간격 8. 선택된 탭은 Cream 면 + Gold 테두리, 나머지는 CreamDeep. 1주 차 탭 2개 `Tab_Pickaxe`·`Tab_Bag`는 미리 들어 있고(`LayoutOrder` 1, 2), 탭이 늘면 `Templates.TabButton`(`LayoutOrder` 0)을 복제해 `Tab_<id>`로 넣는다. 복제한 탭의 `LayoutOrder` = 탭 표(`TABS`) 순서(1부터)이고, 목록(`UIListLayout`, `SortOrder = LayoutOrder`)이 그 순서로 세운다 |
-| `CardScroller` | (108,52) 520×236. 가로 `ScrollingFrame`, 좌우 패딩 8, 카드 간격 12, 위아래 패딩 4 |
+| `CardScroller` | (108,48) 520×244. 가로 `ScrollingFrame`, 좌우·위아래 패딩 8, 카드 간격 12. 카드(156×228)는 위아래 8dp 여백에 놓이고, 외곽선·`Halo`·`NextRibbon`이 카드 밖으로 나오는 만큼이 이 여백 안에 들어와 잘리지 않는다(§5.7.4 '잘림 없음 계산'). 아래 끝(y 292)이 `HintLine` 위 끝과 맞닿고, 위 끝(y 48)은 `Header` 아래(44)에서 4dp 떨어진다 |
 | `HintLine` | (108,292) 520×22, Caption 12 |
 | 스크롤 버튼 | `ScrollLeft` `ScrollRight` 44×56, 스크롤러 가장자리에 겹쳐 표시, 스크롤할 게 있을 때만(PC·패드). 터치는 스와이프 |
 
 #### 5.7.3 카드 구조 (156×228dp)
 
-`Shop.Templates.ItemCard`를 복제해서 쓴다(뿌리는 `Visible = false`, 복제한 뒤 켠다). `Halo`·`NextRibbon`은 카드 바닥(Base)의 자식이고 나머지는 모두 `Face` 안이다. Plate의 면은 White, 립은 CreamDeep이다(Cream 패널 위에서 카드가 떠 보이게). 내부 좌표는 `Face` 안쪽 기준이다(Face 높이 223, 안쪽 여백 8). 한 화면에 카드 3장이 들어간다(3×156 + 2×12 = 492 ≤ 504).
+`Shop.Templates.ItemCard`를 복제해서 쓴다(뿌리는 `Visible = false`, 복제한 뒤 켠다). `Halo`·`NextRibbon`은 카드 바닥(Base)의 자식이고 나머지는 모두 `Face` 안이다. Plate의 면은 White, 립은 CreamDeep이다(Cream 패널 위에서 카드가 떠 보이게). 내부 좌표는 `Face` 안쪽 기준이다(Face 높이 223, 안쪽 여백 8). 한 화면에 카드 3장이 들어간다(3×156 + 2×12 = 492 ≤ 504). 카드 밖으로 나오는 `Halo`·`NextRibbon`은 스크롤러 여백 8dp 안에 들어오게 잡았다(§5.7.4 '잘림 없음 계산').
 
 ```
 ItemCard (Plate White/CreamDeep, 156×228)
-├─ Halo        투명 Frame(사방 4dp 크게) + UIStroke 3dp, 색은 상태가 정한다(Gold·Green·Purple)   (Next·NextShort·Equipped·Soon)
-├─ NextRibbon  Plate Gold 64×18, 왼쪽 위 (−6,−6), 회전 −8°, "다음!" Caption 12 Ink          (Next·NextShort 상태만)
+├─ Halo        투명 Frame(사방 4dp 크게) + UIStroke 3dp(바깥으로 4+3 = 7dp까지 그려진다), 색은 상태가 정한다(Gold·Green·Purple)   (Next·NextShort·Equipped·Soon)
+├─ NextRibbon  Plate Gold 64×18, AnchorPoint (0.5,0.5)·위치 (32,10)(카드 기준, 왼쪽 위 모서리가 (0,1)), 회전 −8°, "다음!" Caption 12 Ink          (Next·NextShort 상태만)
 ├─ Preview     (8,8) 140×64, CreamDeep 면 + 둥근 모서리. Viewport(곡괭이 모델) · IconSlot(가방은 `IconKit.build("Bag", 48, Theme.BagTierColor[tier])` 평면 아이콘, Q27) · EffectChip
 │   └─ EffectChip  Plate Gold 칩, 18dp, 오른쪽 아래, 회전 3°, "돌 한 방!" Caption 12 Ink     (타수가 줄 때)
 ├─ NameLabel   (8,76) 140×20, Label 16 Ink, 가운데, TextTruncate
@@ -978,13 +978,26 @@ ItemCard (Plate White/CreamDeep, 156×228)
 | 1 | `Equipped` 사용 중 | `tier == t` | `Halo` Green 3dp, 오른쪽 위 `Check` 배지 | StatusPlate Green: `Check` + '사용 중' |
 | 2 | `Owned` 보유 | `tier < t` | 전체 60% 투명 + 회색 톤 | StatusPlate Gray: '보유' |
 | 3 | `Soon` / `LockedZone` | 해당 존이 아직 안 열림(존이 `Config.getMaxZone()`보다 크면 `Soon`, 아니면 속성 `MaxZone`보다 클 때 `LockedZone`) | `Halo` Purple 2dp + `LockOverlay` | `shop.state.soon` 또는 `shop.state.locked_zone`(존 이름) |
-| 4 | `Next` 다음(살 수 있음) | `tier == t+1` 이고 `Coins ≥ 가격` | **`Halo`(Gold 링) + 리본 '다음!' + `Pulse`(3번 뒤 정지) + 스케일 1.04** | BuyButton Green |
+| 4 | `Next` 다음(살 수 있음) | `tier == t+1` 이고 `Coins ≥ 가격` | **`Halo`(Gold 링) + 리본 '다음!' + 리본 `Pulse`(3번 뒤 정지)**. 카드는 키우지 않는다(아래) | BuyButton Green |
 | 5 | `NextShort` 다음(코인 부족) | `tier == t+1` 이고 `Coins < 가격` | `Halo` Gold(맥동 없음) + 리본 | BuyButton Gray(가격 글자 RedDeep) + `HintLine`에 `shop.need_more` |
 | 6 | `LockedOrder` 순서 대기 | 그 밖(`tier > t+1`) | 70% 투명 + `Lock` | StatusPlate Gray: '이전 단계를 먼저 사요' |
 | — | `Maxed` | 모든 단계 구매 | 마지막 카드가 `Equipped` | `HintLine`에 `shop.state.maxed` |
 
 - **1주 차 처음 상태**: 곡괭이는 1(`Equipped`)·2(`Next`)·3(`Soon`), 가방은 1(`Equipped`)·2(`Next`)·3(`LockedOrder`)·4(`Soon`). **아직 안 열린 존의 카드는 첫 한 장만 `Soon`으로 보이고 나머지는 숨긴다**(스크롤 길이와 스포일러를 줄인다).
 - `Next`/`NextShort`는 한 탭에 최대 1장이다. 열릴 때 스크롤러가 그 카드를 가운데로 0.3초(Quad Out) 끌어온다.
+- **Next 강조는 카드를 키우지 않는다.** 카드(228)는 스크롤러(244) 안에 위아래 8dp 여백만 두고 들어 있고, `ScrollingFrame`은 자손을 늘 자른다. 그래서 카드를 1.04배로 키우거나 `Pulse`를 카드·`Halo`에 걸면 위아래가 잘린다. `Pulse`(`Theme.Motion.Pulse`, 1→1.06→1, 세 번)는 `NextRibbon` 하나에만 건다. 리본의 AnchorPoint가 (0.5,0.5)라 가운데를 축으로 커진다. LowFx면 맥동 없이 정적이다.
+
+**잘림 없음 계산** (dp, 카드 가장자리에서 바깥으로 나오는 길이. 스크롤러 여백은 위·아래·왼쪽·오른쪽 모두 8. `99_validate`가 트리 값으로 같은 계산을 한다)
+
+| 요소 | 바깥으로 나오는 길이 | 남는 여백 |
+|---|---|---|
+| 카드 외곽선(Plate Ink 3, Border) | 3 | 5 |
+| `Halo` Gold·Green(프레임 +4, UIStroke 3) | 7 | 1 |
+| `Halo` Purple(`Soon`, 2dp) | 6 | 2 |
+| `NextRibbon`(회전 −8°, 외곽선 2 포함) | 위 5.6, 왼 3.2(오른쪽·아래는 카드 안) | 위 2.4, 왼 4.8 |
+| `NextRibbon` 펄스 최대(1.06배) | 위 6.6, 왼 5.3 | 위 1.4, 왼 2.7 |
+
+가장 빡빡한 곳은 `Halo`(여유 1dp)다. `Fit`과 `Canvas.Scale`은 패널 전체에 걸려 여백도 같은 비율로 줄어든다. `Fit`은 680×320에서 0.95배(`Halo` 여유 0.95dp), 750×333에서 0.99배, 693×351·870×340·683×469·1280×684에서 1.0배라 6개 캔버스 모두 잘림이 없다. 고치기 전 값(스크롤러 520×236·패딩 4, 리본 (−6,−6))은 `Halo`의 위·아래 변이 통째로(3dp) 잘리고 리본이 위로 약 8.6dp 잘렸다. 참고: 이웃한 카드의 `Halo`끼리는 카드 간격 12 안에서 2dp 겹친다(7 + 7 − 12). `Equipped`(Green)와 `Next`(Gold)가 나란한 기본 모습에서 두 링이 맞닿아 보일 수 있다. 잘림이 아니라 모양이라 이번에는 그대로 두고 스크린샷에서 본다(§10.5-10).
 
 #### 5.7.5 표시 값 계산
 
@@ -1302,7 +1315,7 @@ Shop (ScreenGui, DisplayOrder 40, Enabled = false)
         └─ Face
             ├─ Header ─ Title · CoinMini(Face ─ CoinIcon · Amount) · CloseButton(Face ─ Icon, HitArea)
             ├─ TabRail               Frame + UIListLayout(LayoutOrder 정렬) ─ Tab_Pickaxe(1) · Tab_Bag(2)  (탭이 늘면 TabButton(0)을 복제, LayoutOrder = TABS 순서)
-            ├─ CardScroller          ScrollingFrame(가로) ─ UIListLayout · UIPadding ─ ItemCard × n (런타임에 복제)
+            ├─ CardScroller          ScrollingFrame(가로, 520×244, 패딩 8) ─ UIListLayout · UIPadding ─ ItemCard × n (런타임에 복제)
             ├─ ScrollLeft · ScrollRight    Plate Navy 44×56, 기본 숨김
             └─ HintLine
 ```
@@ -1390,7 +1403,7 @@ BillboardGui 안에도 `Scale`(UIScale)을 두고 `UIScaler`에 등록해 HUD와
 11. 화면 좌표 변환은 §5.5.2의 `WorldToViewportPoint − Canvas.AbsolutePosition` 방식을 쓴다. 인셋 때문에 어긋나면 이 변환부터 확인한다.
 12. 모든 글자 크기·위치는 캔버스 dp다. 코드에 픽셀 숫자를 직접 쓰지 말고 `Theme`·`Config.Play.Ui`의 값을 쓴다.
 13. 템플릿(`Templates`)의 뿌리는 `Visible = false`다. 복제한 뒤 컨트롤러가 켠다. 템플릿 안의 GuiObject도 ScreenGui 아래에 있으면 그려지므로 뿌리를 숨겨 두었다.
-14. GuiObject의 `Rotation`은 `AnchorPoint`를 중심으로 돈다. 돌릴 요소(`Pin`, `Chevron`, 영수증)는 AnchorPoint를 (0.5,0.5)로 둔다.
+14. GuiObject의 `Rotation`은 `AnchorPoint`와 상관없이 늘 요소의 가운데를 중심으로 돈다(Roblox 문서). 다른 점을 축으로 돌리려면 축 위치에 부모 Frame을 두고 그 Frame을 돌린다. `Rotation`이 0이 아닌 요소의 자손에서는 `ClipsDescendants`가 무시되니 Shop 아이콘(차양 `Awning`이 `ClipsDescendants`)과 그 조상은 돌리지 않는다. 돌릴 요소(`Pin`, `Chevron`, 영수증)의 AnchorPoint (0.5,0.5)는 회전축이 아니라 위치를 가운데 기준으로 잡으려는 것이다.
 
 ---
 
@@ -1693,12 +1706,15 @@ Config.Play = {                                                                 
 | `settings.version` | 빌드 {ver} · 서버 {id} | Build {ver} · Server {id} |
 | `loading.title` | 광산을 여는 중… | Opening the mine… |
 | `loading.brand` | 심플 마이너 타이쿤 | Simple Miner Tycoon |
-| `loading.slow` | 이전 접속을 정리하는 중이에요. 잠시만 기다려 주세요 | (영어는 T01 `Strings.Core`가 정한 문구를 PM이 확인해 옮긴다) |
+| `loading.slow` | 이전 접속을 정리하는 중이에요. 잠시만 기다려 주세요 | Cleaning up your previous session. Please wait a moment |
 | `loading.tip.1` | 버튼을 꾹 누르면 곡괭이가 자동으로 휘둘러져요 | Hold to swing your pickaxe automatically |
 | `loading.tip.2` | 가방이 가득 차면 상인에게 가서 팔아요 | When your bag is full, sell to the merchant |
 | `loading.tip.3` | 곡괭이를 올리면 돌이 한 방에 깨져요 | Upgrade your pickaxe to smash rocks in one hit |
 | `loading.tip.4` | 깊이 들어갈수록 비싼 광석이 나와요 | Dig deeper for more valuable ore |
-| `kick.generic` | (T01 `Strings.Core`가 원본. 사유를 밝히지 않는 일반 문구이고 모든 킥이 이것 하나를 쓴다) | (같음) |
+| `kick.generic` | 접속이 종료됐어요. 잠시 뒤 다시 접속해 주세요. | You were disconnected. Please rejoin in a moment. |
+| `goal.skip` | 목표를 건너뛰었어요 | Goal skipped |
+
+- 위 표의 `loading.title`·`loading.slow`·`loading.tip.1`~`4`·`kick.generic`·`goal.skip`은 T01 `Strings.Core`에 들어 있는 실제 문구를 그대로 옮긴 것이다(원본은 `Strings.Core`, 웨이브 1 마무리 W1-63. `loading.slow`의 한국어는 계획 4.10 문구). 킥은 사유를 밝히지 않는 `kick.generic` 하나뿐이다. 서버는 `Notify('info', 'goal.skip')`로 키만 보내고 토스트가 이 문구를 읽는다.
 
 ### 8.8 콘텐츠 이름 (한국어는 기획안, 영어는 제안)
 
@@ -1852,6 +1868,7 @@ Config.Play = {                                                                 
 7. ★ 같은 글리프가 기기에서 보이는지
 8. `ViewportFrame` 4개와 `UIStroke` 60개의 저사양 폰 부하
 9. 동적 이동 스틱이 터치를 받는 영역(왼쪽 40% × 아래 2/3 가정)과 그 위에 놓인 `Active = false` UI가 입력을 막지 않는지, 그리고 그 영역과 겹치는 `ObjectiveCard`의 `Chevron`·`ActionChip` 히트 영역(`Active = true`, §4.3)이 스틱 시작 터치를 가로채도 괜찮은지(§2.2)
+10. 상점 `Next` 카드의 `Halo`와 `NextRibbon`(펄스 최대 크기 포함)이 `CardScroller` 경계에서 잘리지 않는지, 카드가 스크롤러 맨 왼쪽·맨 오른쪽에 붙은 때도 같은지, 이웃 카드의 `Halo`가 맞닿아 보이는 모양이 괜찮은지(§5.7.4, T17 구현 뒤 스크린샷)
 
 ---
 
@@ -1905,6 +1922,7 @@ Config.Play = {                                                                 
 | 2026-11-09 | v0.1 | 초안 작성(디자인팀 UI/UX). 1주 차 HUD·상점·목표·설정 규격, Strings 표, 확장 훅 |
 | 2026-11-10 | v0.2 | 웨이브 1 T06: 구현 계획 기준으로 갱신. StarterGui 스크립트 0·컨트롤러는 `Client.Controllers`, 이름 정리(`ShopBuy`, `OreNode`, `Notify`(goal) + 속성, `StrLv`·`SpdLv`, `MaxZone`, `Names.Code`, `Names.GuideKind`), 킵얼라이브 2초/5초, 깊이 칩 85/173, 설정 7행(정수 코드, `ButtonScale`, 칸 `Opt_<값>`), 목표 기본 9단계·Z1 승인 시 14단계, `ObjectiveCard.SideLine`(펼침 136)·`MockBadge`·`Loading.SlowLabel` 추가, `Theme`(`Shape`·`Motion`·`BagTierColor`)와 `IconKit` 13종 계약(§3.10), §4.3 겹침 재계산, 분석 스텁 삭제, 가챠 → 랜덤 상자, 존 1 영어 이름 `Meadow Quarry` |
 | 2026-11-10 | v0.2 | 웨이브 1 T06 수정 1회차(PM 검수): 점검표 잔존 3곳(상인 사거리 이름, 프레임 단위 갱신·대상 선택 빈도, 감속 칩의 근력 표기)을 계획 기준으로 고침, `ObjectiveCard`의 SideLine 없는 배치(Footer Y 100 → 84, 카드 속성 `FooterY`·`FooterYNoSide`), 상점 탭 `LayoutOrder`(`Tab_Pickaxe` 1, `Tab_Bag` 2, 템플릿 0), 이동 스틱 구역과 `Chevron`·`ActionChip` 히트 영역이 겹치는 예외, `ModalDim`에는 `Templates`가 없다는 문장 |
+| 2026-11-10 | v0.2 | 웨이브 1 T06 마무리(PM 결정 W1-60~64): §5.5.2 안내 종류 표의 `node`·`point` 대상과 비콘 '언제' 칸을 계획에 맞춤, 회전 설명을 Roblox 동작(늘 가운데 기준, `Rotation`이 0이 아니면 `ClipsDescendants` 무시)으로 바로잡음(§3.10, §6.5-14), §8.7을 T01 `Strings.Core`의 실제 문구로 맞춤(`kick.generic`, `goal.skip`, `loading.slow` 영어), 상점 카드 강조 잘림 해소(스크롤러 520×244·패딩 8, `NextRibbon` AnchorPoint (0.5,0.5)·위치 (32,10), Next 카드 스케일 1.04 삭제·`Pulse`는 리본에만, 잘림 없음 계산 표 §5.7.4, 실기 확인 §10.5-10) |
 
 **근거**
 

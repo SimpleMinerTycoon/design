@@ -2,7 +2,7 @@
   UI 트리 자체 점검 (T06, 디자인팀). ModuleScript 소스: return function(L) -> rows, keys
   rows = { { check, pass, detail } ... }, keys = StarterGui에서 쓴 StringKey 목록(정렬, 중복 없음).
   보는 것: ScreenGui 7개와 속성(스펙 6.1), StarterGui 스크립트 0, 이름 누락 0, 설정 7행, 상시 GuiObject와 UIStroke 예산(스펙 10.4),
-  터치 44dp와 글자 12dp, TextScaled 0, 외부 에셋 0, 템플릿 숨김, ActionButton 구조, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 640x360 포함 6개 캔버스 겹침(스펙 4.3), Theme와 IconKit의 RT-57 패턴.
+  터치 44dp와 글자 12dp, TextScaled 0, 외부 에셋 0, 템플릿 숨김, ActionButton 구조, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 상점 카드 강조(외곽선·Halo·NextRibbon) 잘림 경계 계산, 640x360 포함 6개 캔버스 겹침(스펙 4.3), Theme와 IconKit의 RT-57 패턴.
   두 번 돌려 같은 트리인지는 이 모듈이 아니라 호출한 쪽이 90_dump(deep)로 비교한다.
 ]]
 
@@ -281,6 +281,77 @@ return function(L)
     local lay = rail and rail:FindFirstChildOfClass("UIListLayout")
     local tabOk = lay ~= nil and lay.SortOrder == Enum.SortOrder.LayoutOrder and tPick ~= nil and tBag ~= nil and tTpl ~= nil and tPick.LayoutOrder == 1 and tBag.LayoutOrder == 2 and tTpl.LayoutOrder == 0
     row("상점 탭 순서: TabRail 목록은 LayoutOrder 정렬, Tab_Pickaxe 1, Tab_Bag 2, 템플릿 TabButton 0", tabOk, tabOk and "1, 2, 0" or "순서 어긋남")
+  end
+
+  -- 8c. 상점 카드 강조 잘림: 카드 밖으로 그려지는 것(외곽선, Halo, NextRibbon과 그 펄스)이 CardScroller 안에 들어오는지 트리 값으로 경계 계산 (스펙 5.7.2~5.7.4)
+  do
+    local face = find("Shop.Canvas.Panel.Face")
+    local cs = face and face:FindFirstChild("CardScroller")
+    local card = find("Shop.Templates.ItemCard")
+    local halo, rib = card and card:FindFirstChild("Halo"), card and card:FindFirstChild("NextRibbon")
+    local pad, lay = cs and cs:FindFirstChildOfClass("UIPadding"), cs and cs:FindFirstChildOfClass("UIListLayout")
+    local header, hint, sl = face and face:FindFirstChild("Header"), face and face:FindFirstChild("HintLine"), face and face:FindFirstChild("ScrollLeft")
+    local cbad, cnote = {}, "CardScroller나 ItemCard 구조 없음"
+    if cs and card and halo and rib and pad and lay and header and hint and sl then
+      local CW, CH = card.Size.X.Offset, card.Size.Y.Offset
+      local SW, SH = cs.Size.X.Offset, cs.Size.Y.Offset
+      local y0 = cs.Position.Y.Offset
+      local pl, pr, pt, pb = pad.PaddingLeft.Offset, pad.PaddingRight.Offset, pad.PaddingTop.Offset, pad.PaddingBottom.Offset
+      local top
+      if lay.VerticalAlignment == Enum.VerticalAlignment.Top then
+        top = pt
+      elseif lay.VerticalAlignment == Enum.VerticalAlignment.Bottom then
+        top = SH - pb - CH
+      else
+        top = pt + (SH - pt - pb - CH) / 2
+      end
+      local margin = { left = pl, right = pr, top = top, bottom = SH - top - CH }
+      -- 카드 바로 아래 자식 하나가 카드 가장자리 밖으로 나오는 길이(회전, 외곽선 포함). k배는 UIScale 가정(AnchorPoint 기준으로 커지고 외곽선도 같이 커진다)
+      local function reach(inst, k)
+        local st = inst:FindFirstChildOfClass("UIStroke")
+        local t = (st and st.Enabled and st.ApplyStrokeMode == Enum.ApplyStrokeMode.Border) and st.Thickness or 0
+        local sw, sh = (inst.Size.X.Scale * CW + inst.Size.X.Offset) * k, (inst.Size.Y.Scale * CH + inst.Size.Y.Offset) * k
+        local px, py = inst.Position.X.Scale * CW + inst.Position.X.Offset, inst.Position.Y.Scale * CH + inst.Position.Y.Offset
+        local cx, cy = px - inst.AnchorPoint.X * sw + sw / 2, py - inst.AnchorPoint.Y * sh + sh / 2
+        local r = math.rad(inst.Rotation)
+        local hw, hh = sw / 2 + t * k, sh / 2 + t * k
+        local ex = hw * math.abs(math.cos(r)) + hh * math.abs(math.sin(r))
+        local ey = hw * math.abs(math.sin(r)) + hh * math.abs(math.cos(r))
+        return { left = ex - cx, top = ey - cy, right = cx + ex - CW, bottom = cy + ey - CH }
+      end
+      local cst = card:FindFirstChildOfClass("UIStroke")
+      local ct = cst and cst.Thickness or 0
+      local pulse = L.Theme.Motion.Pulse.Scale
+      local items = {
+        { "카드 외곽선", { left = ct, top = ct, right = ct, bottom = ct } },
+        { "Halo", reach(halo, 1) },
+        { "NextRibbon", reach(rib, 1) },
+        { "NextRibbon 펄스 " .. pulse .. "배", reach(rib, pulse) },
+      }
+      local worst, worstName, parts = math.huge, "", {}
+      for _, it in items do
+        local mx, sp = 0, math.huge
+        for side, v in it[2] do
+          mx = math.max(mx, v)
+          sp = math.min(sp, margin[side] - math.max(0, v))
+        end
+        parts[#parts + 1] = string.format("%s 밖으로 %.1f 여유 %.1f", it[1], mx, sp)
+        if sp < worst then
+          worst, worstName = sp, it[1]
+        end
+      end
+      if worst < 0.5 then
+        cbad[#cbad + 1] = "잘림: " .. worstName .. " 여유 " .. string.format("%.2f", worst) .. "dp"
+      end
+      if y0 < header.Size.Y.Offset or y0 + SH > hint.Position.Y.Offset or y0 + SH / 2 ~= sl.Position.Y.Offset then
+        cbad[#cbad + 1] = "스크롤러 위치 y " .. y0 .. "~" .. (y0 + SH) .. " (Header 아래 " .. header.Size.Y.Offset .. ", HintLine 위 " .. hint.Position.Y.Offset .. ", 스크롤 버튼 중심 " .. sl.Position.Y.Offset .. ")"
+      end
+      if not cs:IsA("ScrollingFrame") or not cs.ClipsDescendants then
+        cbad[#cbad + 1] = "CardScroller가 자르지 않음?"
+      end
+      cnote = string.format("스크롤러 %dx%d(y %d~%d), 카드 %dx%d 여백 위 %.0f 아래 %.0f 좌 %d 우 %d; ", SW, SH, y0, y0 + SH, CW, CH, margin.top, margin.bottom, pl, pr) .. table.concat(parts, "; ") .. string.format("; 가장 빡빡한 곳 %s 여유 %.2fdp(Fit 0.95배에서 %.2fdp)", worstName, worst, worst * 0.95)
+    end
+    row("상점 카드 강조 잘림 0: 외곽선, Halo, NextRibbon(펄스 포함)이 CardScroller 여백 안, 스크롤러가 Header와 HintLine 사이(경계 계산)", #cbad == 0 and halo ~= nil, cnote .. (#cbad > 0 and ("; " .. table.concat(cbad, "; ")) or ""))
   end
 
   -- 9. 겹침 (스펙 4.3 갱신): 상시 요소끼리 겹침 0, 목표 카드 펼침 136dp

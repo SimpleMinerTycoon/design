@@ -1041,7 +1041,7 @@ departments/design/build/
 7. **건드리는 기존 오브젝트**: SpawnLocation(색·태그·속성·Decal 삭제만, 위치·크기 유지. `30_plaza`), Baseplate(색·Texture 삭제만. `10_ground`), Lighting 자식(§5.2. `90_lighting`). 이 외 기존 오브젝트는 건드리지 않는다.
 8. **디버그**: `60_ore_spawns` 맨 위 `DEBUG_VISIBLE = false`. true로 실행하면 OreSpawn이 분홍색 반투명으로 보인다(배치 눈으로 확인).
 9. **CEO 답 스위치**: `lib/00_common` 맨 위 상수 3개라 모든 키트가 같은 값을 쓴다. `RESERVE_E07_E10`(Q6, 기본 true: OreSpawn 192 + 예비 16, false면 208), `BUILD_CONSTRUCTION_FENCE`(Q11, 기본 true: false면 울타리·표지·투명 벽 없이 소켓만), `BUILD_SHOP_STALL`(Q17, 기본 true: false면 가판 생략). 바꾸면 영향받는 키트(`10_ground`, `05_zonedata`, `20_cliffs`, `30_plaza`, `60_ore_spawns`)를 다시 실행하고 `99_validate`로 확인한다.
-10. **공용 점검 함수**(`lib/00_common`, T08·T09·Z5b가 재사용. 점검할 폴더가 없으면 그 검사는 SKIP): `snapshot(root)`, `assertNoExternalAssets(root, opts)`(허용 클래스 목록·NPC 2명의 Highlight·NPC Head 얼굴 Decal만, 외부 에셋 0), `assertContract(root, opts)`(Anchored, 충돌 파트 CanQuery true + 태그, BarrierOnly 하나만, 장식 CanQuery false), `rayGrid()`(PlayArea 2스터드 격자 광선, 4.4 BootCheck와 같은 규칙), `assertNothingSecretInWorkspace()`(Workspace에 볼륨·마커·소켓 태그, `Phase2Action` 같은 속성, 금지 이름 0).
+10. **공용 점검 함수**(`lib/00_common`, T08·T09·Z5b가 재사용. 점검할 루트가 `nil`이면 그 검사는 SKIP: `snapshot` → `nil, 0`, `assertNoExternalAssets`·`assertContract` → `{}, 0, "SKIP"`, `rayGrid` → `nil`): `snapshot(root)`, `assertNoExternalAssets(root, opts)`(허용 클래스 목록·NPC 2명의 Highlight·NPC Head 얼굴 Decal만. 허용한 클래스를 포함한 모든 대상에서 `TextureId`·`Texture`·`Image`·`MeshId`·`SoundId`를 읽어 `rbxassetid` 0), `assertContract(root, opts)`(Anchored, 충돌 파트 CanQuery true + 태그, BarrierOnly 하나만, 장식 CanQuery false. 태그 요구 면제는 키오스크·`Merchant` 태그 Model·이름이 `Keeper`인 Model·광석 Body·SpawnLocation·Baseplate와 `opts.exempt`뿐이다), `rayGrid()`(PlayArea 2스터드 격자 광선, 4.4 BootCheck와 같은 규칙. Baseplate가 늘 맞아 지면 구멍은 못 잡는다), `assertNothingSecretInWorkspace()`(Workspace에 볼륨·마커·소켓 태그, `Phase2Action` 같은 속성, 금지 이름 0). 지면 구멍은 `99_validate`의 '지면 광선 격자(Baseplate 제외)'가 잡는다(§6.4).
 11. **저장 안내**: 큰 빌드 뒤 사용자가 Studio에서 저장(Ctrl+S)해야 남는다(CLAUDE.md).
 
 ### 6.4 검증
@@ -1054,20 +1054,21 @@ departments/design/build/
 | 태그 `OreSpawn` 개수 | 활성 192(입구 80 / 중층 48 / 심층 64. 스위치 false면 208), 모두 `Band`·`Zone`·`Patch`·`Variant`, `Grade` 없음. 예비 16(`TempReserve`)은 태그 없음 |
 | 거리 | 입구 평균 직선거리 49.17 ±1.5(입구는 걷는 거리와 같다), 중층 125.1 ±4, 심층 230.3 ±7(걸어서는 문을 거쳐 +4%, 도구가 계산), 상인에서 가장 가까운 노드 ≥ 25 |
 | 좌표 | Studio 출력(`ARGS.csv`)을 파이썬으로 도구 `--csv`와 0.1 이내 대조 |
-| 정적 부품 | `Zone1` 아래 렌더 `BasePart` ≤ 1,800(광석 제외, 이 키트 몫 538), 투명 예외는 `Face`·`Fog`뿐 |
+| 정적 부품 | 'Zone1 정적 렌더 합계'(`Zone1` 아래 투명하지 않은 `BasePart`, 광석 제외): **목표 1,300(넘으면 WARN)**과 **한도 1,800(넘으면 FAIL)**을 따로 판정하고 출력한다. 이 키트(T05) 몫(538)은 INFO로 따로 적는다. 투명 예외는 `Face`·`Fog`뿐. Highlight 기대 개수는 스위치에서 계산(상인 1 + `BUILD_SHOP_STALL`이면 Keeper 1) |
 | 금지 클래스 | MeshPart·Union·SpecialMesh·Texture·Sound·Script류·외부 에셋 0, Decal·Highlight는 NPC 2명 것만 |
 | 고정 | `Zone1` 아래 모든 `BasePart.Anchored == true` (Tool 제외) |
-| 충돌·질의 계약 | 충돌 파트는 `CanQuery = true` + 태그 `Ground`/`Cliff`/`Structure`(면제: 키오스크 Base·Counter, NPC, 광석 Body, SpawnLocation, Baseplate는 태그 요구만), `BarrierOnly`는 그 태그 하나만, 장식(길·흙 원판 포함)은 충돌·질의·태그 없음. `rayGrid()`로 `PlayArea` 2스터드 격자 구멍 0 |
+| 충돌·질의 계약 | 충돌 파트는 `CanQuery = true` + 태그 `Ground`/`Cliff`/`Structure`(면제: 키오스크 Base·Counter, NPC(`Merchant` 태그 Model·이름이 `Keeper`인 Model), 광석 Body, SpawnLocation, Baseplate는 태그 요구만), `BarrierOnly`는 그 태그 하나만, 장식(길·흙 원판 포함)은 충돌·질의·태그 없음. `rayGrid()`로 `PlayArea` 2스터드 격자 구멍 0(BootCheck 규칙. Baseplate 포함) |
+| 지면 광선 격자 | **Baseplate 제외**: 걷는 폴리곤 안 2스터드 격자 점마다 위에서 쏴, 대상 = `Zone1` 아래 태그 `Ground` 파트(슬랩·문턱·광장 바닥) + SpawnLocation. 맞은 것이 없는 점(지면 구멍) 0. 지금 점 14,239, 구멍 0. `ARGS.control`이 가상 구멍(슬랩 `G2_Lime`을 대상에서 뺌)으로 이 검사를 시험한다 |
 | 볼륨 위치 | `Workspace`에 볼륨·마커·소켓 태그, `Phase2Action`·`Replaces`·`Phase`·`Place` 속성, 금지된 이름이 0 (SB-SV-09) |
-| 태그 | `Merchant` 1, `Portal` 1, `ZoneArrival` 1, `ShopStall` 1, `MapRoot` 1, ZoneData: `PlayArea` 1, `BandZone` 3, `PlaceZone` 1, `GuideMarker` 4, `Socket` 4 |
+| 태그 | Workspace 안에서만 센다: `Merchant` 1, `Portal` 1, `ZoneArrival` 1, `ShopStall` 1, `MapRoot` 1, 볼륨·마커·소켓 태그(`PlayArea`·`BandZone`·`PlaceZone`·`GuideMarker`·`Socket`) 0. ZoneData.Zone1 안에서만 센다: `PlayArea` 1, `BandZone` 3, `PlaceZone` 1, `GuideMarker` 4, `Socket` 4 |
 | 모델 | `Merchant`·`Stall`·`Portal2`의 이름·피벗·`Persistent`, 포탈 2 자식 이름·클래스, 간판 문구 |
 | 스트리밍 | `StreamingEnabled` true, `MinimumRadiusPause`, 64, 1024 |
 | 구조 지점 | 44개(길 위 20 + 활성 패치 24): 모두 `PlayArea` 안·지면 광선 통과(첫 맞은 것이 태그 `Ground`)·상인 20 밖·노드와 절벽에서 3 이상, 활성 `OreSpawn` 모두 반경 30 안에 1개 이상(덮개 표 출력, 0인 노드 0개) |
 | 절벽 닫힘 | `20_cliffs` 자체 점검: 변 중점·볼록 꼭짓점 바깥 2스터드는 콜라이더 안, 변을 따라 안쪽 0.4스터드는 콜라이더 밖 |
 | 기존 오브젝트 | SpawnLocation 위치 (0, 0.5, 0)·크기 (12,1,12) 불변 |
 | 재실행 | 키트를 두 번 실행해도 `snapshot` 해시가 같고 남의 폴더 해시는 변하지 않는다 |
-| 템플릿 | `Ore_*_V1~3` 9개, 각 `PrimaryPart = Base`, `Width`·`HalfHeight` 있음 (T08 뒤. 폴더가 없으면 SKIP) |
-| Tool | `Pickaxe_01/02`에 `Handle`, 부품 수 13, 모든 부품 `Massless` (T08 뒤. 폴더가 없으면 SKIP) |
+| 템플릿 | `ServerStorage.Assets.Ores`에 `Ore_Stone_V1~3`·`Ore_Coal_V1~3`·`Ore_Copper_V1~3` 9개(Model), 각 `PrimaryPart = Base`, `Width`·`HalfHeight`(숫자) 있음, Atomic, 스크립트·Sound·Highlight 0 (T08 뒤. 폴더가 없거나 비어 있으면 SKIP). `99_validate`에 들어 있다 |
+| Tool | `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01/02`(Tool), `Handle`, BasePart 13, 모든 부품 `Massless` (T08 뒤. 폴더가 없거나 비어 있으면 SKIP). `99_validate`에 들어 있다 |
 
 ---
 
@@ -1103,7 +1104,7 @@ departments/design/build/
 | AC-08 | 돌·석탄·구리가 Studio 기기 에뮬레이터(폰 가로)에서 20스터드 거리에서 서로 구별된다 | 스크린샷 |
 | AC-09 | 구리가 낮에도 주변보다 밝게 빛난다(Bloom 켜짐/꺼짐 모두 확인) | 스크린샷 2장 |
 | AC-10 | 곡괭이 1·2단계를 손에 쥐고 머리가 위·앞으로 향하고 손이 손잡이를 쥔다 | 플레이 |
-| AC-11 | `99_validate` 통과: 정적 부품 ≤ 1,800, 금지 클래스 0, 전부 Anchored | 출력 |
+| AC-11 | `99_validate` 통과: Zone1 정적 렌더 합계 ≤ 한도 1,800(목표 1,300 초과는 WARN), 금지 클래스 0, 전부 Anchored | 출력 |
 | AC-12 | Studio 저가 모바일 에뮬(Device Emulator)에서 광장·장터 시야 프레임 안정, 메모리 이상 없음 | Studio 에뮬레이터 |
 | AC-13 | 같은 키트를 다시 실행해도 부품 수가 불어나지 않는다(재실행 안전) | 두 번 실행 후 비교 |
 | AC-14 | ZoneData의 `Socket` 4개에 `Kind`·`Phase`·`Replaces`·`Index`·`Phase2Action`이 있고, `Workspace`에는 `Phase2Action`·볼륨·마커·소켓이 0건이다(SB-SV-09) | `99_validate` |
@@ -1584,6 +1585,7 @@ ArtReference는 Studio를 다시 열었을 때 한때 비어 보였다(이후 �
 |---|---|---|
 | 2026-11-09 | v0.1 | 초안 작성(디자인팀 레벨 디자이너). 존 1 지도, 구역 거리, 광석 수급·계약, 노드 모델, 곡괭이 1·2단계, 팔레트·조명, 성능 예산, 빌드 스크립트 구성, 검증 도구 |
 | 2026-11-10 | v0.2 | 웨이브 1 T05가 계획(2장·3장 규칙 4·5, 4.2, 4.7, 6.4) 기준으로 고침. 노드 208 → 192(입구 96 → 80, 패치 26 → 24 + 예비 2), 3.1절을 제안서 §5의 5명 표로, 서버 인원 8 → 5(`Config.Server.maxPlayers`), 집 부지·캠프 슬롯 수는 미정. 이름 정리: `MineNode` → `OreNode`, `ZoneId` → `Zone`, `Middle` → `Mid`, 옛 `OreNodes` 폴더 → `Workspace.Nodes`(서버가 만듦), `NodeId` 숫자(`SpawnKey`는 Studio만), `ZoneBounds` → ZoneData `PlayArea`. 옛 `SellZone`·`ShopZone`·`Triggers`·`Markers`·`Sockets`를 `Workspace`에서 빼고 ZoneData(`PlayArea`·`Bands`·`Places`·`Markers`·`Sockets`·`Rescue`)로 옮김(AC-14는 'Socket에 `Phase2Action`, `Workspace`에는 0건'으로 뒤집음). 충돌·질의는 3장 규칙 5로(길·흙 원판은 충돌 없는 장식, 문턱 윗면 0.56). 예산(§6.1)·스트리밍·`Persistent` 모델·SpawnLocation 담당(`30_plaza`)·깊이 칩 85/173·'가챠' → '랜덤 상자'·`MineHit` 4필드 + `NodeBroken`(`oneShot`)·`Config.Merchant.SellRange` → `Config.Play.Sell.rangeStuds`·의사코드(`Config.DepthBands`, 숫자 `NodeId`)·디브리 물리 플래그(PR-12)·부록 D 인원 계산(5명)을 고침. 포탈 2에 쇠사슬 반쪽·디오라마·안개 판·간판 문구(`StringKey`), 구조 지점 44개, `05_zonedata`·`99_validate`·CEO 답 스위치·공용 점검 함수, 절벽 오목 꼭짓점 규칙 추가 |
+| 2026-11-10 | v0.2.1 | 웨이브 1 마무리(PM 결정 W1-50~58, 규칙 9). `99_validate`: 태그 개수를 Workspace 안/ZoneData 안으로 나눠 셈, 예산을 목표 1,300(WARN)·한도 1,800(FAIL)로 나누고 이 키트 몫은 INFO, Highlight 기대 개수를 스위치에서 계산, 지면 광선 격자(Baseplate 제외)와 대조 시험 추가, 광석 템플릿·곡괭이 Tool 검사 추가(폴더가 없거나 비어 있으면 SKIP), 출력에 WARN·SKIP 추가. 공용 점검 함수: root가 nil이면 SKIP, 태그 면제를 `Merchant` 태그 Model·이름이 `Keeper`인 Model로 좁힘, 외부 에셋 속성(`TextureId` 등) 검사, 반복 상한(watchdog). `30_plaza`의 SpawnLocation 면 종류(`TopSurface`·`BottomSurface`) 두 줄 삭제. 맵은 바꾸지 않았다(snapshot 해시 6곳이 웨이브 1 검수 때와 같다) |
 
 **근거**
 

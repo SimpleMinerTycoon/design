@@ -62,10 +62,10 @@ task.wait()
 local bp = workspace:FindFirstChild("Baseplate")
 if bp then
 	bp.Color = PAL.OuterGround
-	local tex = bp:FindFirstChildOfClass("Texture")
-	while tex do
+	for _ = 1, 16 do -- Texture 를 다 지울 때까지. 반복 상한을 둔다(새 규칙 9): Texture 가 16개를 넘는 일은 없다
+		local tex = bp:FindFirstChildOfClass("Texture")
+		if not tex then break end
 		tex:Destroy()
-		tex = bp:FindFirstChildOfClass("Texture")
 	end
 end
 

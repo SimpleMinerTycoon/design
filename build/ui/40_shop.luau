@@ -4,6 +4,8 @@
   Templates: ItemCard, TabButton (뿌리는 Visible = false, 복제한 뒤 컨트롤러가 켠다). 1주 차 탭 2개(Tab_Pickaxe, Tab_Bag)는 TabRail에 미리 들어 있고
   탭이 늘면 TabButton을 복제해 Tab_<id>로 넣는다. ItemCard.Preview에는 Viewport(곡괭이 3D)와 IconSlot(가방은 IconKit 평면 아이콘 + 단계 색, Q27)이 함께 있다.
   탭 순서는 LayoutOrder다(TabRail의 UIListLayout이 LayoutOrder로 정렬): Tab_Pickaxe 1, Tab_Bag 2, 템플릿 TabButton 0. 복제한 탭은 탭 표(TABS) 순서를 LayoutOrder에 쓴다.
+  카드 스크롤러는 520x244다(카드 228 + 위아래 8, 좌우 패딩 8). ScrollingFrame은 자손을 늘 자르므로, 카드 밖으로 그려지는 외곽선(3)·Halo(프레임 +4, 외곽선 3 = 7)·NextRibbon(펄스 때 위 6.6, 왼 5.3)이
+  이 여백 8 안에 들어오게 잡았다. 그래서 Next 카드는 키우지 않는다(Pulse는 NextRibbon 하나에만). NextRibbon은 AnchorPoint 0.5라 위치가 중심이고, 펄스 때 가운데를 축으로 커진다. 경계 계산은 99_validate '상점 카드 강조 잘림' 줄.
 ]]
 
 return function(L)
@@ -31,9 +33,9 @@ return function(L)
   tab(rail, "Tab_Pickaxe", "Pickaxe", "shop.tab.pickaxe", true, 1)
   tab(rail, "Tab_Bag", "Bag", "shop.tab.bag", false, 2)
 
-  local cs = L.scroll(pf, "CardScroller", false, { p = O(108, 52), s = O(520, 236) })
+  local cs = L.scroll(pf, "CardScroller", false, { p = O(108, 48), s = O(520, 244) })
   L.list(cs, false, 12, nil, "Center")
-  L.pad(cs, 8, 8, 4, 4)
+  L.pad(cs, 8, 8, 8, 8)
   local function scrollBtn(name, rot, pos, anchor)
     local _, f = P(pf, name, "Navy", { btn = true, r = Sh.ButtonCorner, th = Sh.ChipStroke, vis = false, s = O(44, 56), p = pos, a = anchor })
     I(f, "Icon", "Chevron", 28, { p = U(0.5, 0, 0.5, 0), a = V(0.5, 0.5), rot = rot })
@@ -45,7 +47,7 @@ return function(L)
   -- 카드 템플릿 156x228: 면 White, 립 CreamDeep. 안쪽 좌표는 Face 기준(Face 높이 223, 안쪽 여백 8).
   local card, cf = P(tpl, "ItemCard", "White", { lip = "CreamDeep", r = Sh.CardCorner, vis = false, Selectable = true, s = O(156, 228) })
   F(card, "Halo", { r = Sh.CardCorner + Sh.HaloGrow, th = Sh.HaloStroke, sc = "Gold", vis = false, p = O(-4, -4), s = U(1, 8, 1, 8) })
-  local _, nf = P(card, "NextRibbon", "Gold", { r = 6, th = Sh.ChipStroke, vis = false, rot = -8, p = O(-6, -6), s = O(64, 18) })
+  local _, nf = P(card, "NextRibbon", "Gold", { r = 6, th = Sh.ChipStroke, vis = false, rot = -8, p = O(32, 10), a = V(0.5, 0.5), s = O(64, 18) })
   T(nf, "Label", "Bold12", { c = "Ink", x = "C", s = U(1, 0, 1, 0), key = "shop.state.next" })
   local pv = F(cf, "Preview", { bg = "CreamDeep", r = 8, p = O(8, 8), s = O(140, 64) })
   L.N("ViewportFrame", pv, "Viewport", { s = U(1, 0, 1, 0) })

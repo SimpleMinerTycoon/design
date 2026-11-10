@@ -10,7 +10,7 @@
 | `05_gui_settings.luau` | `StarterGui.ScreenOrientation = LandscapeSensor`, `ShowDevelopmentGui = false`(pcall로 쓰고 다시 읽어 결과를 돌려준다) |
 | `10_hud.luau` `20_hudfx.luau` `35_modaldim.luau` `40_shop.luau` `50_settings.luau` `30_toasts.luau` `60_loading.luau` | ScreenGui 하나씩 |
 | `90_dump.luau` | 트리 덤프. 아래 형식 |
-| `99_validate.luau` | 자체 점검: 7개와 속성, 스크립트 0, 이름 누락 0, 설정 7행, 예산, 터치 44dp·글자 12dp, 외부 에셋 0, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 6개 캔버스 겹침, Theme·IconKit RT-57 |
+| `99_validate.luau` | 자체 점검: 7개와 속성, 스크립트 0, 이름 누락 0, 설정 7행, 예산, 터치 44dp·글자 12dp, 외부 에셋 0, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 상점 카드 강조(외곽선·Halo·NextRibbon) 잘림 경계 계산(스크롤러 여백 8 안), 6개 캔버스 겹침, Theme·IconKit RT-57 |
 | `ui_tree_dump.txt` | 90_dump의 결과. T15~T17이 이 이름과 경로에 맞춘다 |
 
 ## 실행 방법 (Studio Edit)
@@ -36,6 +36,7 @@ local rows, keys = require(ST.Validate:Clone())(L)
 - 판(Plate)의 내용은 `Face` 안에 넣는다. 정적 글자는 비워 두고 속성 `StringKey`를 단다(브랜드 글자 `Line1`·`Line2`만 채움). 템플릿 뿌리는 `Visible = false`.
 - 스크립트·외부 에셋(이미지, 소리, 메시) 0. 글꼴은 Roblox 내장 패밀리뿐이다. 색·크기·모서리는 `Theme` 값만 쓴다.
 - Canvas 배율은 s = 1이다(`Canvas.Size = fromScale(1/s, 1/s)`). 실제 s는 `UIScaler`(T16)가 런타임에 정한다.
+- 저장하고 다시 연 Studio에서는 `GetChildren()` 안의 UI 보조 객체 자리가 바뀔 수 있다(`UIScale`·`UIListLayout`·`UIPadding`이 다른 자식 사이를 옮기고, 접힌 `r=`·`str=`·`ar=`의 나열 순서가 바뀐다). 같은 트리인데도 덤프의 길이·줄 수는 같고 crc32만 다르다(2026-11-10 복구 실측: GuiObject 형제 순서, 곧 그리기 순서는 306줄 모두 같았다). 글자 하나까지의 비교는 위 방법으로 **다시 빌드한 직후**에 하고, 다시 연 Studio에서 빌드 없이 비교할 때는 경로 기준 순서 무시 지문(각 줄을 '조상 경로 | 클래스 | 정렬한 속성'으로 바꿔 줄 전체를 정렬한 crc32)으로 같은 트리인지 본다.
 
 ## 덤프 형식
 

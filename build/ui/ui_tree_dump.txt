@@ -144,7 +144,7 @@ Shop | ScreenGui | order=40 insets=Core on=0 reset=0 zib=Sibling
         CheckBadge | Frame | S=22x22 P=(1,-6,0,6) A=(1,0) bg=Green hide r=full str=2/Ink
           Icon | Frame | S=14x14 P=(0.5,0,0.5,0) A=(0.5,0.5) ar=1 icon=Check
       Halo | Frame | S=(1,8,1,8) P=(0,-4,0,-4) hide r=18 str=3/Gold
-      NextRibbon | Frame | S=64x18 P=(0,-6,0,-6) rot=-8 bg=GoldDeep hide r=6 str=2/Ink
+      NextRibbon | Frame | S=64x18 P=(0,32,0,10) A=(0.5,0.5) rot=-8 bg=GoldDeep hide r=6 str=2/Ink
         Face | Frame | S=(1,0,1,-5) bg=Gold r=6
           Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Ink x=Center key=shop.state.next
   Canvas | Frame | S=(1,0,1,0)
@@ -171,9 +171,9 @@ Shop | ScreenGui | order=40 insets=Core on=0 reset=0 zib=Sibling
             Face | Frame | S=(1,0,1,-5) bg=CreamDeep r=12
               Icon | Frame | S=28x28 P=(0.5,0,0,4) A=(0.5,0) ar=1 icon=Bag
               Label | TextLabel | S=(1,0,0,14) P=(0,0,0,34) tx=Bold/12/Ink x=Center key=shop.tab.bag
-        CardScroller | ScrollingFrame | S=520x236 P=(0,108,0,52) clip scroll=X auto=X bar=0
+        CardScroller | ScrollingFrame | S=520x244 P=(0,108,0,48) clip scroll=X auto=X bar=0
           List | UIListLayout | dir=H pad=12 ha=Left va=Center
-          Pad | UIPadding | L=8 R=8 T=4 B=4
+          Pad | UIPadding | L=8 R=8 T=8 B=8
         ScrollLeft | TextButton | S=44x56 P=(0,108,0,170) A=(0,0.5) bg=NavyDeep hide act btn r=12 str=2/Ink
           Face | Frame | S=(1,0,1,-5) bg=Navy r=12
             Icon | Frame | S=28x28 P=(0.5,0,0.5,0) A=(0.5,0.5) rot=90 ar=1 icon=Chevron
