@@ -1,0 +1,322 @@
+# ui_tree_dump v1 | Canvas 배율 s = 1 | 형식: <2칸 들여쓰기><이름> | <클래스> | <속성>. 판(Plate)의 내용은 Face 안. 아이콘은 icon=이름 한 줄.
+# S 크기(dp), P 위치(xScale,xOffset,yScale,yOffset), A 앵커, bg 바탕색(/투명도), r 모서리, str 외곽선 두께/색, tx 글꼴/크기/색, key StringKey, hide 숨김, act Active, btn 글자 없는 TextButton
+Hud | ScreenGui | order=10 insets=Core on=1 reset=0 zib=Sibling
+  Templates | Folder
+  Canvas | Frame | S=(1,0,1,0)
+    Scale | UIScale | scale=1
+    StatusBlock | Frame | S=232x106 P=(0.5,0,0,8) A=(0.5,0)
+      CoinPill | Frame | S=232x40 bg=NavyDeep r=16 str=3/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Navy r=16
+          CoinIcon | Frame | S=28x28 P=(0,8,0.5,0) A=(0,0.5) ar=1 icon=Coin
+          Amount | TextLabel | S=(1,-56,1,0) P=(0,44,0,0) tx=Display/24/Gold x=Right trunc
+          DeltaPop | TextLabel | S=96x22 P=(1,-12,0,0) A=(1,1) hide tx=Display/18/Gold x=Right str=2/Ink/ctx
+      BagBar | Frame | S=232x34 P=(0,0,0,46) bg=NavyDeep r=16 str=3/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Navy r=16
+          BagIcon | Frame | S=28x28 P=(0,8,0.5,0) A=(0,0.5) ar=1 icon=Bag
+          Track | Frame | S=(1,-50,0,20) P=(0,42,0.5,0) A=(0,0.5) bg=NavyDeep r=full str=2/Ink
+            Fill | Frame | S=(0,0,1,0) bg=Green r=full
+              Gloss | Frame | S=(1,0,0.4,0) bg=White/0.8 r=full
+            Label | TextLabel | S=(1,0,1,0) z=2 tx=Bold/14/White x=Center str=2/Ink/ctx
+      SlowChip | Frame | S=128x20 P=(0.5,0,0,86) A=(0.5,0) bg=NavyDeep hide r=8 str=2/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+          Text | TextLabel | S=(1,0,1,0) tx=Bold/12/White x=Center key=bag.slow
+    MockBadge | Frame | S=96x20 P=(0.5,124,0,8) bg=NavyDeep hide r=8 str=2/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+        Text | TextLabel | S=(1,0,1,0) tx=Body/12/White x=Center key=hud.mock
+    ObjectiveCard | Frame | S=208x136 P=(0,12,0.28,0) bg=NavyDeep r=16 str=3/Ink attr{FooterY=100,FooterYNoSide=84,HeightCollapsed=36,HeightExpanded=136,HeightExpandedNoSide=120}
+      Face | Frame | S=(1,0,1,-5) bg=Navy r=16
+        Header | Frame | S=(1,-16,0,22) P=(0,8,0,8)
+          Badge | TextLabel | S=(1,-48,1,0) tx=Bold/12/Gold key=obj.header
+          Chevron | Frame | S=28x28 P=(1,0,0.5,0) A=(1,0.5)
+            Icon | Frame | S=28x28 ar=1 icon=Chevron
+            HitArea | TextButton | S=44x44 P=(0.5,0,0.5,0) A=(0.5,0.5) act btn
+        StepText | TextLabel | S=(1,-16,0,34) P=(0,8,0,32) tx=Bold/16/White y=Top wrap trunc
+        Row3 | Frame | S=(1,-16,0,14) P=(0,8,0,68)
+          Progress | Frame | S=(1,0,1,0)
+            Track | Frame | S=(1,-40,0,12) P=(0,0,0.5,0) A=(0,0.5) bg=NavyDeep r=full str=2/Ink
+              Fill | Frame | S=(0,0,1,0) bg=Green r=full
+            Count | TextLabel | S=(0,36,1,0) P=(1,0,0,0) A=(1,0) tx=Body/12/White x=Right
+          NextPreview | TextLabel | S=(1,0,1,0) hide tx=Body/12/Slate trunc key=obj.next
+        SideLine | TextLabel | S=(1,-16,0,14) P=(0,8,0,84) hide tx=Body/12/Sky trunc
+        Footer | Frame | S=(1,-16,0,28) P=(0,8,0,100)
+          RewardChip | Frame | S=64x24 P=(0,0,0.5,0) A=(0,0.5) bg=GoldDeep r=8 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Gold r=8
+              Icon | Frame | S=14x14 P=(0,6,0.5,0) A=(0,0.5) ar=1 icon=Coin
+              Amount | TextLabel | S=(1,-30,1,0) P=(0,24,0,0) tx=Bold/14/Ink x=Right
+          ActionChip | Frame | S=88x28 P=(1,0,0.5,0) A=(1,0.5) bg=SkyDeep r=8 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Sky r=8
+              Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Ink x=Center trunc key=guide.toggle
+            HitArea | TextButton | S=104x44 P=(0.5,0,0.5,0) A=(0.5,0.5) act btn
+    SideMenu | Frame | S=56x132 P=(1,-12,0,227) A=(1,1)
+      List | UIListLayout | dir=V pad=8 ha=Center va=Bottom
+      SettingsButton | TextButton | S=56x62 lo=1 bg=NavyDeep act btn r=12 str=3/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Navy r=12
+          Gloss | Frame | S=(1,0,0.4,0) bg=White/0.8 r=12
+          Icon | Frame | S=36x36 P=(0.5,0,0,5) A=(0.5,0) ar=1 icon=Gear
+          Label | TextLabel | S=(1,0,0,14) P=(0,0,0,41) tx=Bold/12/White x=Center key=hud.settings
+      ShopButton | TextButton | S=56x62 lo=2 bg=GoldDeep act btn r=12 str=3/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Gold r=12
+          Gloss | Frame | S=(1,0,0.4,0) bg=White/0.8 r=12
+          Icon | Frame | S=36x36 P=(0.5,0,0,5) A=(0.5,0) ar=1 icon=Shop
+          Label | TextLabel | S=(1,0,0,14) P=(0,0,0,41) tx=Bold/12/Ink x=Center key=hud.shop
+        Badge | Frame | S=18x18 P=(1,2,0,-2) A=(1,0) bg=Red hide r=full str=2/Ink
+          Bar | Frame | S=3x8 P=(0.5,0,0.45,0) A=(0.5,0.5) bg=White r=full
+          Dot | Frame | S=3x3 P=(0.5,0,0.78,0) A=(0.5,0.5) bg=White r=full
+    ActionButton | Frame | S=104x104 P=(0,591,0,255) A=(0.5,0.5) ar=1
+      Base | Frame | S=(1,0,1,0) bg=OrangeDeep r=full str=3/Ink
+      Face | Frame | S=(1,0,1,-6) bg=Orange r=full
+        Icon | Frame | S=44x44 P=(0.5,0,0.38,0) A=(0.5,0.5)
+          Pickaxe | Frame | S=44x44 ar=1 icon=Pickaxe
+          Coin | Frame | S=44x44 hide ar=1 icon=Coin
+          Shop | Frame | S=44x44 hide ar=1 icon=Shop
+        Label | TextLabel | S=(0.9,0,0,20) P=(0.5,0,0.72,0) A=(0.5,0.5) tx=Bold/16/White x=Center str=2/Ink/ctx key=hud.mine
+      Ring | Frame | S=(1,0,1,0) hide r=full str=4/White/t0.6
+      AmountTag | Frame | S=56x22 P=(0.5,0,0,-4) A=(0.5,1) bg=NavyDeep hide r=8 str=2/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+          Text | TextLabel | S=(1,0,1,0) tx=Display/14/Gold x=Center
+      HitArea | TextButton | S=128x128 P=(0.5,0,0.5,0) A=(0.5,0.5) act btn
+    DepthChip | Frame | S=200x24 P=(0.5,0,1,-10) A=(0.5,1) bg=NavyDeep r=full str=2/Ink
+      Seg_Entrance | Frame | S=66x20 P=(0,1,0,2) bg=Gold r=full
+        Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Ink x=Center key=hud.depth.entrance
+      Seg_Mid | Frame | S=66x20 P=(0,67,0,2) bg=NavyDeep r=full
+        Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Slate x=Center key=hud.depth.mid
+      Seg_Deep | Frame | S=66x20 P=(0,133,0,2) bg=NavyDeep r=full
+        Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Slate x=Center key=hud.depth.deep
+    TouchHint | Frame | S=130x30 P=(0,591,0,175) A=(0.5,1) bg=NavyDeep hide r=8 str=2/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+        Text | TextLabel | S=(1,-8,1,0) P=(0,4,0,0) tx=Bold/12/White x=Center wrap trunc key=mine.hint.touch
+      Pin | Frame | S=20x20 P=(0.5,0,1,10) A=(0.5,0.5) rot=180 ar=1 icon=Pin
+    KeyHint | Frame | S=200x28 P=(0.5,0,1,-40) A=(0.5,1) bg=NavyDeep hide r=8 str=2/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+        KeyCap | Frame | S=44x20 P=(0,8,0.5,0) A=(0,0.5) bg=CreamDeep r=6 str=2/Ink
+          Face | Frame | S=(1,0,1,-5) bg=Cream r=6
+            Key | TextLabel | S=(1,0,1,0) tx=Bold/12/Ink x=Center
+        Label | TextLabel | S=(1,-68,1,0) P=(0,60,0,0) tx=Bold/14/White trunc
+HudFx | ScreenGui | order=20 insets=Core on=1 reset=0 zib=Sibling
+  Templates | Folder
+    FlyingCoin | Frame | S=20x20 hide ar=1 icon=Coin
+    OreChip | Frame | S=16x16 hide ar=1 icon=OreChip
+  Canvas | Frame | S=(1,0,1,0)
+    Scale | UIScale | scale=1
+    EdgeArrow | Frame | S=44x44 A=(0.5,0.5) hide
+      Pin | Frame | S=44x44 ar=1 icon=Pin
+      DistLabel | TextLabel | S=60x14 P=(0.5,0,1,2) A=(0.5,0) tx=Body/12/White x=Center str=2/Ink/ctx
+    FlyLayer | Frame | S=(1,0,1,0)
+    ScreenFlash | Frame | S=(1,0,1,0) bg=White/1
+ModalDim | ScreenGui | order=39 insets=None on=0 reset=0 zib=Sibling
+  Dimmer | TextButton | S=(1,0,1,0) bg=Ink/0.45 act btn
+Shop | ScreenGui | order=40 insets=Core on=0 reset=0 zib=Sibling
+  Templates | Folder
+    TabButton | TextButton | S=84x56 bg=GrayDeep hide act btn r=12 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=CreamDeep r=12
+        Icon | Frame | S=28x28 P=(0.5,0,0,4) A=(0.5,0) ar=1 icon=Pickaxe
+        Label | TextLabel | S=(1,0,0,14) P=(0,0,0,34) tx=Bold/12/Ink x=Center key=shop.tab.pickaxe
+    ItemCard | Frame | S=156x228 bg=CreamDeep hide r=14 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=White r=14
+        Preview | Frame | S=140x64 P=(0,8,0,8) bg=CreamDeep r=8
+          Viewport | ViewportFrame | S=(1,0,1,0)
+          IconSlot | Frame | S=48x48 P=(0.5,0,0.5,0) A=(0.5,0.5)
+          EffectChip | Frame | S=84x18 P=(1,-4,1,-4) A=(1,1) rot=3 bg=GoldDeep hide r=6 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Gold r=6
+              Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Ink x=Center key=shop.one_hit
+        NameLabel | TextLabel | S=140x20 P=(0,8,0,76) tx=Bold/16/Ink x=Center trunc
+        TierLabel | TextLabel | S=140x14 P=(0,8,0,96) tx=Body/12/GrayDeep x=Center key=shop.tier
+        StatA | TextLabel | S=140x16 P=(0,8,0,114) tx=Body/14/Ink trunc rich
+        StatB | TextLabel | S=140x16 P=(0,8,0,130) tx=Body/14/Ink trunc rich
+        StatC | TextLabel | S=140x16 P=(0,8,0,146) tx=Body/14/Ink trunc rich
+        Action | Frame | S=140x44 P=(0,8,0,171)
+          BuyButton | TextButton | S=140x44 bg=GreenDeep act btn r=12 str=3/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Green r=12
+              Gloss | Frame | S=(1,0,0.4,0) bg=White/0.8 r=12
+              Label | TextLabel | S=(0.5,0,1,0) P=(0,12,0,0) tx=Bold/16/Ink key=shop.buy
+              PriceRow | Frame | S=78x24 P=(1,-12,0.5,0) A=(1,0.5)
+                List | UIListLayout | dir=H pad=4 ha=Right va=Center
+                CoinIcon | Frame | S=18x18 lo=1 ar=1 icon=Coin
+                Price | TextLabel | S=56x24 lo=2 tx=Display/16/Ink x=Right
+          StatusPlate | Frame | S=140x44 bg=GreenDeep hide r=12 str=3/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Green r=12
+              Icon | Frame | S=20x20 P=(0,14,0.5,0) A=(0,0.5) ar=1 icon=Check
+              Label | TextLabel | S=(1,-46,1,0) P=(0,38,0,0) tx=Bold/14/Ink x=Center wrap trunc
+        LockOverlay | Frame | S=(1,0,1,0) bg=Ink/0.35 hide r=14
+          Lock | Frame | S=32x32 P=(0.5,0,0.4,0) A=(0.5,0.5) ar=1 icon=Lock
+          Reason | TextLabel | S=(1,-16,0,32) P=(0,8,0.62,0) tx=Body/12/White x=Center wrap trunc
+        Stamp | TextLabel | S=140x28 P=(0.5,0,0.5,0) A=(0.5,0.5) rot=-4 hide tx=Bold/20/GreenInk x=Center key=shop.bought
+        CheckBadge | Frame | S=22x22 P=(1,-6,0,6) A=(1,0) bg=Green hide r=full str=2/Ink
+          Icon | Frame | S=14x14 P=(0.5,0,0.5,0) A=(0.5,0.5) ar=1 icon=Check
+      Halo | Frame | S=(1,8,1,8) P=(0,-4,0,-4) hide r=18 str=3/Gold
+      NextRibbon | Frame | S=64x18 P=(0,-6,0,-6) rot=-8 bg=GoldDeep hide r=6 str=2/Ink
+        Face | Frame | S=(1,0,1,-5) bg=Gold r=6
+          Label | TextLabel | S=(1,0,1,0) tx=Bold/12/Ink x=Center key=shop.state.next
+  Canvas | Frame | S=(1,0,1,0)
+    Scale | UIScale | scale=1
+    Panel | Frame | S=640x320 P=(0.5,0,0.5,0) A=(0.5,0.5) bg=CreamDeep r=16 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Cream r=16
+        Header | Frame | S=640x44
+          Title | TextLabel | S=(0.5,0,1,0) P=(0,16,0,0) tx=Bold/20/Ink key=shop.title
+          CoinMini | Frame | S=120x28 P=(1,-64,0.5,0) A=(1,0.5) bg=NavyDeep r=8 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+              CoinIcon | Frame | S=18x18 P=(0,8,0.5,0) A=(0,0.5) ar=1 icon=Coin
+              Amount | TextLabel | S=(1,-40,1,0) P=(0,32,0,0) tx=Display/16/Gold x=Right trunc
+          CloseButton | Frame | S=36x36 P=(1,-8,0.5,0) A=(1,0.5) bg=RedDeep r=12 str=3/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Red r=12
+              Icon | Frame | S=20x20 P=(0.5,0,0.5,0) A=(0.5,0.5) ar=1 icon=Close
+            HitArea | TextButton | S=44x44 P=(0.5,0,0.5,0) A=(0.5,0.5) act btn
+        TabRail | Frame | S=88x256 P=(0,12,0,52)
+          List | UIListLayout | dir=V pad=8 ha=Left va=Top
+          Tab_Pickaxe | TextButton | S=84x56 lo=1 bg=CreamDeep act btn r=12 str=3/Gold
+            Face | Frame | S=(1,0,1,-5) bg=Cream r=12
+              Icon | Frame | S=28x28 P=(0.5,0,0,4) A=(0.5,0) ar=1 icon=Pickaxe
+              Label | TextLabel | S=(1,0,0,14) P=(0,0,0,34) tx=Bold/12/Ink x=Center key=shop.tab.pickaxe
+          Tab_Bag | TextButton | S=84x56 lo=2 bg=GrayDeep act btn r=12 str=3/Ink
+            Face | Frame | S=(1,0,1,-5) bg=CreamDeep r=12
+              Icon | Frame | S=28x28 P=(0.5,0,0,4) A=(0.5,0) ar=1 icon=Bag
+              Label | TextLabel | S=(1,0,0,14) P=(0,0,0,34) tx=Bold/12/Ink x=Center key=shop.tab.bag
+        CardScroller | ScrollingFrame | S=520x236 P=(0,108,0,52) clip scroll=X auto=X bar=0
+          List | UIListLayout | dir=H pad=12 ha=Left va=Center
+          Pad | UIPadding | L=8 R=8 T=4 B=4
+        ScrollLeft | TextButton | S=44x56 P=(0,108,0,170) A=(0,0.5) bg=NavyDeep hide act btn r=12 str=2/Ink
+          Face | Frame | S=(1,0,1,-5) bg=Navy r=12
+            Icon | Frame | S=28x28 P=(0.5,0,0.5,0) A=(0.5,0.5) rot=90 ar=1 icon=Chevron
+        ScrollRight | TextButton | S=44x56 P=(0,628,0,170) A=(1,0.5) bg=NavyDeep hide act btn r=12 str=2/Ink
+          Face | Frame | S=(1,0,1,-5) bg=Navy r=12
+            Icon | Frame | S=28x28 P=(0.5,0,0.5,0) A=(0.5,0.5) rot=-90 ar=1 icon=Chevron
+        HintLine | TextLabel | S=520x22 P=(0,108,0,292) tx=Body/12/GrayDeep trunc
+      Fit | UIScale | scale=1
+Settings | ScreenGui | order=50 insets=Core on=0 reset=0 zib=Sibling
+  Templates | Folder
+    RowToggle | TextButton | S=(1,0,0,48) lo=1 bg=CreamDeep hide act btn r=12 str=2/Ink
+      Face | Frame | S=(1,0,1,-5) bg=White r=12
+        Title | TextLabel | S=(1,-84,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc
+        Toggle | Frame | S=56x28 P=(1,-12,0.5,0) A=(1,0.5) bg=GrayDeep r=full str=2/Ink
+          Face | Frame | S=(1,0,1,-5) bg=Gray r=full
+            Knob | Frame | S=20x20 P=(0,4,0.5,0) A=(0,0.5) bg=White r=full str=2/Ink ar=1
+    RowSegmented | Frame | S=(1,0,0,48) lo=1 bg=CreamDeep hide r=12 str=2/Ink
+      Face | Frame | S=(1,0,1,-5) bg=White r=12
+        Title | TextLabel | S=(1,-252,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc
+        Seg | Frame | S=234x48 P=(1,-8,0.5,0) A=(1,0.5)
+          Track | Frame | S=234x36 P=(0,0,0.5,0) A=(0,0.5) bg=CreamDeep r=full str=2/Ink
+          Opt_0 | TextButton | S=78x48 act btn
+            Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) bg=Gold r=full
+              Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center
+          Opt_1 | TextButton | S=78x48 P=(0,78,0,0) act btn
+            Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+              Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center
+          Opt_2 | TextButton | S=78x48 P=(0,156,0,0) act btn
+            Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+              Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center
+  Canvas | Frame | S=(1,0,1,0)
+    Scale | UIScale | scale=1
+    Panel | Frame | S=420x288 P=(0.5,0,0.5,0) A=(0.5,0.5) bg=CreamDeep r=16 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Cream r=16
+        Header | Frame | S=420x44
+          Title | TextLabel | S=(0.6,0,1,0) P=(0,16,0,0) tx=Bold/20/Ink key=settings.title
+          CloseButton | Frame | S=36x36 P=(1,-8,0.5,0) A=(1,0.5) bg=RedDeep r=12 str=3/Ink
+            Face | Frame | S=(1,0,1,-5) bg=Red r=12
+              Icon | Frame | S=20x20 P=(0.5,0,0.5,0) A=(0.5,0.5) ar=1 icon=Close
+            HitArea | TextButton | S=44x44 P=(0.5,0,0.5,0) A=(0.5,0.5) act btn
+        Rows | ScrollingFrame | S=420x211 P=(0,0,0,44) clip scroll=Y auto=Y bar=4
+          List | UIListLayout | dir=V pad=8 ha=Left va=Top
+          Pad | UIPadding | L=12 R=12 T=4 B=4
+          Row_LowFx | TextButton | S=(1,0,0,48) lo=1 bg=CreamDeep act btn r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-84,0,22) P=(0,12,0,3) tx=Bold/16/Ink trunc key=settings.lowfx
+              Desc | TextLabel | S=(1,-84,0,14) P=(0,12,0,25) tx=Body/12/GrayDeep trunc key=settings.lowfx.desc
+              Toggle | Frame | S=56x28 P=(1,-12,0.5,0) A=(1,0.5) bg=GrayDeep r=full str=2/Ink
+                Face | Frame | S=(1,0,1,-5) bg=Gray r=full
+                  Knob | Frame | S=20x20 P=(0,4,0.5,0) A=(0,0.5) bg=White r=full str=2/Ink ar=1
+          Row_Sfx | TextButton | S=(1,0,0,48) lo=2 bg=CreamDeep act btn r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-84,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc key=settings.sfx
+              Toggle | Frame | S=56x28 P=(1,-12,0.5,0) A=(1,0.5) bg=GrayDeep r=full str=2/Ink
+                Face | Frame | S=(1,0,1,-5) bg=Gray r=full
+                  Knob | Frame | S=20x20 P=(0,4,0.5,0) A=(0,0.5) bg=White r=full str=2/Ink ar=1
+          Row_Language | Frame | S=(1,0,0,48) lo=3 bg=CreamDeep r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-252,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc key=settings.language
+              Seg | Frame | S=234x48 P=(1,-8,0.5,0) A=(1,0.5)
+                Track | Frame | S=234x36 P=(0,0,0.5,0) A=(0,0.5) bg=CreamDeep r=full str=2/Ink
+                Opt_0 | TextButton | S=78x48 act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) bg=Gold r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.language.auto
+                Opt_1 | TextButton | S=78x48 P=(0,78,0,0) act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.language.ko
+                Opt_2 | TextButton | S=78x48 P=(0,156,0,0) act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.language.en
+          Row_Guide | TextButton | S=(1,0,0,48) lo=4 bg=CreamDeep act btn r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-84,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc key=settings.guide
+              Toggle | Frame | S=56x28 P=(1,-12,0.5,0) A=(1,0.5) bg=GrayDeep r=full str=2/Ink
+                Face | Frame | S=(1,0,1,-5) bg=Gray r=full
+                  Knob | Frame | S=20x20 P=(0,4,0.5,0) A=(0,0.5) bg=White r=full str=2/Ink ar=1
+          Row_UiScale | Frame | S=(1,0,0,48) lo=5 bg=CreamDeep r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-252,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc key=settings.ui_scale
+              Seg | Frame | S=234x48 P=(1,-8,0.5,0) A=(1,0.5)
+                Track | Frame | S=234x36 P=(0,0,0.5,0) A=(0,0.5) bg=CreamDeep r=full str=2/Ink
+                Opt_0 | TextButton | S=78x48 act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.opt.small
+                Opt_1 | TextButton | S=78x48 P=(0,78,0,0) act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) bg=Gold r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.opt.normal
+                Opt_2 | TextButton | S=78x48 P=(0,156,0,0) act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.opt.large
+          Row_ButtonScale | Frame | S=(1,0,0,48) lo=6 bg=CreamDeep r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-252,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc key=settings.button_size
+              Seg | Frame | S=156x48 P=(1,-8,0.5,0) A=(1,0.5)
+                Track | Frame | S=156x36 P=(0,0,0.5,0) A=(0,0.5) bg=CreamDeep r=full str=2/Ink
+                Opt_0 | TextButton | S=78x48 act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) bg=Gold r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.opt.normal
+                Opt_1 | TextButton | S=78x48 P=(0,78,0,0) act btn
+                  Face | Frame | S=(1,-4,0,30) P=(0.5,0,0.5,0) A=(0.5,0.5) r=full
+                    Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center key=settings.opt.large
+          Row_Music | TextButton | S=(1,0,0,48) lo=7 bg=CreamDeep hide act btn r=12 str=2/Ink
+            Face | Frame | S=(1,0,1,-5) bg=White r=12
+              Title | TextLabel | S=(1,-84,1,0) P=(0,12,0,0) tx=Bold/16/Ink trunc key=settings.music
+              Toggle | Frame | S=56x28 P=(1,-12,0.5,0) A=(1,0.5) bg=GrayDeep r=full str=2/Ink
+                Face | Frame | S=(1,0,1,-5) bg=Gray r=full
+                  Knob | Frame | S=20x20 P=(0,4,0.5,0) A=(0,0.5) bg=White r=full str=2/Ink ar=1
+        Footer | Frame | S=420x28 P=(0,0,0,255)
+          VersionLabel | TextLabel | S=(1,0,1,0) tx=Body/12/GrayDeep x=Center key=settings.version
+      Fit | UIScale | scale=1
+Toasts | ScreenGui | order=60 insets=Core on=1 reset=0 zib=Sibling
+  Templates | Folder
+    ToastSmall | Frame | S=240x36 bg=NavyDeep hide r=12 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Navy r=12
+        Icon | Frame | S=16x16 P=(0,10,0.5,0) A=(0,0.5)
+        Text | TextLabel | S=(1,-44,1,0) P=(0,34,0,0) tx=Bold/14/White trunc
+    ToastBanner | Frame | S=240x76 bg=RedDeep hide r=16 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Red r=16
+        Icon | Frame | S=36x36 P=(0,10,0.5,0) A=(0,0.5) ar=1 icon=Bag
+        Title | TextLabel | S=(1,-62,0,36) P=(0,56,0,4) tx=Bold/32/White trunc str=2.5/Ink/ctx key=toast.bag_full.title
+        Sub | TextLabel | S=(1,-62,0,18) P=(0,56,0,42) tx=Body/14/White trunc str=2/Ink/ctx key=toast.bag_full.sub
+    ToastGoal | Frame | S=240x56 bg=GoldDeep hide r=12 str=3/Ink
+      Face | Frame | S=(1,0,1,-5) bg=Gold r=12
+        Icon | Frame | S=28x28 P=(0,10,0.5,0) A=(0,0.5) ar=1 icon=Check
+        Title | TextLabel | S=(1,-126,1,0) P=(0,46,0,0) tx=Bold/16/Ink trunc key=toast.step_done
+        RewardChip | Frame | S=64x24 P=(1,-10,0.5,0) A=(1,0.5) bg=NavyDeep r=8 str=2/Ink
+          Face | Frame | S=(1,0,1,-5) bg=Navy r=8
+            Icon | Frame | S=14x14 P=(0,6,0.5,0) A=(0,0.5) ar=1 icon=Coin
+            Amount | TextLabel | S=(1,-30,1,0) P=(0,24,0,0) tx=Bold/14/Gold x=Right
+  Canvas | Frame | S=(1,0,1,0)
+    Scale | UIScale | scale=1
+    ToastStack | Frame | S=240x0 P=(0.5,0,0,122) A=(0.5,0) auto=Y
+      List | UIListLayout | dir=V pad=6 ha=Center va=Top
+Loading | ScreenGui | order=100 insets=None on=1 reset=0 zib=Sibling
+  Templates | Folder
+  Canvas | Frame | S=(1,0,1,0)
+    Scale | UIScale | scale=1
+    Backdrop | Frame | S=(1,0,1,0) bg=Navy act grad=Navy>NavyDeep/90
+      Wordmark | Frame | S=420x140 P=(0.5,0,0.34,0) A=(0.5,0.5) rot=-3
+        Line1 | TextLabel | S=(1,0,0,52) tx=Display/44/White x=Center text="SIMPLE MINER" str=4/Ink/ctx
+        Line2 | TextLabel | S=(1,0,0,68) P=(0,0,0,54) tx=Display/56/Gold x=Center text="TYCOON" str=5/Ink/ctx
+        SubLabel | TextLabel | S=(1,0,0,16) P=(0,0,0,124) tx=Body/12/Slate x=Center key=loading.brand
+      Spinner | Frame | S=48x48 P=(0.5,0,0.62,0) A=(0.5,0.5) ar=1 icon=Coin
+      TipLabel | TextLabel | S=420x20 P=(0.5,0,0.62,36) A=(0.5,0) tx=Body/14/Slate x=Center wrap
+      SlowLabel | TextLabel | S=420x20 P=(0.5,0,0.62,60) A=(0.5,0) hide tx=Body/14/Gold x=Center wrap key=loading.slow
+      VersionLabel | TextLabel | S=200x14 P=(0.5,0,1,-12) A=(0.5,1) tx=Body/12/Slate x=Center
