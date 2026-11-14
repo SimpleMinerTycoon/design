@@ -4,7 +4,7 @@
 --   Studio execute_luau 는 require 가 안 되므로 한 함수 안에 이어 붙여 실행한다. Edit 모드에서만(플레이 중 금지).
 --   키트마다 자기 폴더(예: Workspace.Zone1.Ground)만 지우고 다시 만든다. 남의 폴더·공유 폴더는 건드리지 않는다.
 -- 이 파일이 주는 것: CEO 답 스위치 3개, 팔레트, 헬퍼 P/D/M/F/at/signGui, 부품 예산 카운터, 공용 점검 함수
---   snapshot / assertNoExternalAssets / assertContract / rayGrid / assertNothingSecretInWorkspace (T08·T09·Z5b 재사용).
+--   snapshot / assertNoExternalAssets / assertContract / rayGrid(deadline 선택) / assertNothingSecretInWorkspace (T08·T09·Z5b 재사용).
 --   점검할 루트(폴더)가 nil 이면 그 검사는 SKIP 이다: snapshot → nil, 0 / assertNoExternalAssets·assertContract → {}, 0, "SKIP" / rayGrid → nil.
 --   키트는 마지막에 return table.concat(LOG, "\n") 로 결과를 돌려준다.
 -- 규칙: 월드 부품은 전부 Anchored, 충돌 있는 부품은 CanQuery true + 태그(Ground/Cliff/Structure), 장식은 충돌·질의 없음,
@@ -477,11 +477,15 @@ local function zoneAreaPart()
 	return z1 and z1:FindFirstChild("PlayArea")
 end
 
--- rayGrid(): 4.4 BootCheck 와 같은 규칙. PlayArea x·z 2스터드 격자의 각 점에서 상자 윗면부터 아래로 상자 높이만큼
+-- rayGrid(deadline): 4.4 BootCheck 와 같은 규칙. PlayArea x·z 2스터드 격자의 각 점에서 상자 윗면부터 아래로 상자 높이만큼
 --   mapRoots 만 대상으로 Raycast. 맞은 것이 없는 지점이 구멍이다. 반환: 구멍 수, 검사한 점 수, 첫 구멍 몇 개, 첫 충돌 파트 태그별 개수
 --   (ZoneData 의 PlayArea 가 없으면 nil = SKIP). mapRoots 에 Baseplate 가 들어 있어 지면이 비어도 Baseplate 가 맞는다: 지면 구멍은 99_validate 의
---   '지면 광선 격자(Baseplate 제외)'가 잡는다. 반복마다 실제 시간 상한(20초)을 둔다(watchdog).
-local function rayGrid()
+--   '지면 광선 격자(Baseplate 제외)'가 잡는다.
+--   실제 시간 상한(계획 8장 (9), W1-89): deadline 은 선택 인자이고 os.clock() 기준 마감 시각(절대 값)이다. 한 번의 execute_luau 에서
+--   격자 반복을 여러 개 돌리면 시작 때 마감 하나(예: os.clock() + 20)를 정해 모두에 같이 넘긴다. 안 넘기면 이 함수를 부른 시각 + 10초가
+--   자체 마감이다. 행마다 검사해서 마감을 넘기면 error("watchdog: rayGrid") 로 끝낸다.
+local function rayGrid(deadline)
+	local limit = deadline or (os.clock() + 10)
 	local area = zoneAreaPart()
 	if not area then return nil end
 	local params = RaycastParams.new()
@@ -492,9 +496,8 @@ local function rayGrid()
 	local holes, total, firstHoles, byTag = 0, 0, {}, {}
 	local x0, z0 = c.X - s.X / 2, c.Z - s.Z / 2
 	local nx, nz = math.floor(s.X / 2), math.floor(s.Z / 2)
-	local t0 = os.clock()
 	for iz = 0, nz do
-		if os.clock() - t0 > 20 then error("watchdog: rayGrid") end
+		if os.clock() > limit then error("watchdog: rayGrid") end
 		for ix = 0, nx do
 			local x, z = x0 + ix * 2, z0 + iz * 2
 			local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -h, 0), params)

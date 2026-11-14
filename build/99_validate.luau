@@ -9,6 +9,10 @@
 -- ARGS.control = true: 지면 광선 격자의 대조 시험(가상 구멍, 맵은 바꾸지 않는다)도 같이 돌린다.
 -- ARGS.oresRoot / ARGS.pickaxesRoot = Instance: 템플릿·Tool 검사의 폴더를 바꾼다(검사 코드 자체 시험용. 기본 ServerStorage.Assets.Ores / ReplicatedStorage.Assets.Pickaxes).
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 실행. 반복에는 실제 시간 상한(watchdog)을 둔다(계획 8장 (9)).
+-- 시간 상한(W1-89): 이 실행의 격자 반복 전부(10 rayGrid, 10b 지면 격자, ARGS.control 대조 시험의 격자 둘)가 시작 때 정한 마감 하나를 같이 쓴다.
+--   마감 DEADLINE = 시작 + 20초(os.clock() 기준). 격자는 행마다 검사해서 넘기면 error("watchdog: …") 로 실행 전체가 끝난다.
+--   그래서 격자 시간의 합이 20초를 넘지 않고, 격자 밖 검사는 개수가 정해진 반복뿐이라 execute_luau 한 번이 30초 안에 끝난다.
+local DEADLINE = os.clock() + 20
 
 local rows, fails, warns, skips = {}, 0, 0, 0
 local function check(name, pass, detail)
@@ -322,7 +326,7 @@ check("구조 지점 덮개: 활성 OreSpawn 모두 반경 30 안에 1개 이상
 info("구조 지점 덮개 표", string.format("반경 30 안 구조 지점 수별 노드 수: 0개 %d / 1개 %d / 2개 %d / 3개 %d / 4개 %d / 5개 이상 %d", hist[0] or 0, hist[1] or 0, hist[2] or 0, hist[3] or 0, hist[4] or 0, hist[5] or 0))
 
 -- 10) 광선 격자 (4.4 BootCheck 와 같은 규칙, SB-MV-15 ③). 대상에 Baseplate 가 들어 있어 지면이 비어도 Baseplate 가 맞는다 -> 지면 구멍은 아래 10b 가 잡는다
-local holes, total, firstHoles, byTag = rayGrid()
+local holes, total, firstHoles, byTag = rayGrid(DEADLINE)
 local tagInfo = {}
 for k, v in pairs(byTag or {}) do tagInfo[#tagInfo + 1] = k .. "=" .. v end
 table.sort(tagInfo)
@@ -330,6 +334,7 @@ check("rayGrid(BootCheck 규칙): PlayArea 2스터드 격자 맞은 것 없는 �
 
 -- 10b) 지면 광선 격자, Baseplate 제외 (W1-58). 걷는 폴리곤(LAYOUT.Polygon) 안의 2스터드 격자 점마다 PlayArea 윗면에서 아래로 쏜다.
 --      대상은 Zone1 아래 태그 Ground 파트(슬랩·문턱·광장 바닥)와 SpawnLocation 뿐이다(Baseplate·절벽·구조물 제외). 맞은 것이 없으면 지면 구멍이다.
+--      시간 상한: 아래 grid 는 맨 위 DEADLINE 하나를 쓴다(기본 1번, ARGS.control 이면 대조 시험 2번 더. 위 rayGrid 와 합쳐서 그 마감을 못 넘는다).
 do
 	local c, s = playArea.Position, playArea.Size
 	local top, h = c.Y + s.Y / 2, s.Y
@@ -341,14 +346,13 @@ do
 	end
 	local nGround = #walk
 	if sp then walk[#walk + 1] = sp end
-	local t0 = os.clock()
 	local function grid(list)
 		local gp = RaycastParams.new()
 		gp.FilterType = Enum.RaycastFilterType.Include
 		gp.FilterDescendantsInstances = list
 		local n, miss, firstMiss, by, minY, maxY = 0, 0, {}, {}, math.huge, -math.huge
 		for iz = 0, nz do
-			if os.clock() - t0 > 20 then error("watchdog: groundGrid") end
+			if os.clock() > DEADLINE then error("watchdog: groundGrid") end
 			for ix = 0, nx do
 				local x, z = x0 + ix * 2, z0 + iz * 2
 				if inPoly(LAYOUT.Polygon, x, z) then
