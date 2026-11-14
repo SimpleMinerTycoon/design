@@ -43,7 +43,7 @@ local Palettes = {
 		OreStone = rgb(196, 192, 220), OreStoneLight = rgb(222, 218, 240), OreStoneDark = rgb(160, 156, 188), OreStoneChip = rgb(180, 176, 204),
 		OreCoal = rgb(58, 58, 76), OreCoalLight = rgb(78, 78, 100), OreCoalDark = rgb(38, 38, 52), OreCoalShine = rgb(150, 160, 190),
 		OreCopperRock = rgb(96, 78, 88), OreCopperRockLight = rgb(118, 96, 108),
-		OreCopperVein = rgb(255, 150, 64), OreCopperTip = rgb(255, 210, 140), OrePatina = rgb(70, 215, 190),
+		OreCopperVein = rgb(240, 85, 20), OreCopperTip = rgb(255, 140, 60), OrePatina = rgb(70, 215, 190),
 		Wheel = rgb(70, 70, 88),
 		White = rgb(255, 255, 255), Ink = rgb(27, 22, 51), SkyPale = rgb(205, 228, 255),
 	},

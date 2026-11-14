@@ -10,6 +10,12 @@
 -- 규칙: 전부 Anchored, CanCollide·CanQuery·CanTouch 끔, 태그 없음. 개체마다 Model(Atomic, PrimaryPart = 첫 부품). 최대 치수 8 미만이면 CastShadow 끔.
 --   task.wait 없음. 자리 거절 반복에는 횟수 상한과 os.clock 5초 상한(넘으면 error). 개체는 DataModel 밖 폴더에서 다 만든 뒤 한 번에 넣는다.
 -- 금지 거리(소품 중심): OreSpawn 3, 길 중심선 9, 광장·구조물·TempPhase1·랜드마크 4, 마커 5, 구조 지점 3 이상 + Z5b 예약 구역(아래 ZONES). 종류별 여유는 RULE.
+-- 웨이브 2c 자리 규칙(W2-35, 네 가지):
+--   (1) 절벽 위 소나무(CliffPines)는 그 자리 (x, z)를 덮는 Cliffs 부품(콜라이더·면 장식·모자) 가운데 가장 높은 윗면에 선다. x·z 는 그대로이고 y 만 cliffTop 으로 정한다.
+--   (2) 나무·소나무의 잎은 모든 OreSpawn(예비 포함 208)에서 수평으로 LEAF_GAP(2.5) 이상 떨어진다. 자리 뽑기는 중심 거리 규칙(OreSpawn 과 가로나 세로 한쪽이
+--       잎이 뻗는 최대 거리 TREE_REACH·PINE_REACH + 2.5 이상)으로 하고, 점검(ARGS.kind = "verify")은 실제 잎 부품의 가로세로 경계 상자(Trees: Crown·Leaf1~3, Pines: Tier1~3)로 한다.
+--   (3) 문 중심 (0, -123)·(0, -211) 반경 18(DOOR_R) 안에는 나무·소나무를 두지 않는다(중심 기준. 덤불·풀·꽃·바위는 둘 수 있다).
+--   (4) 풀·꽃의 길 중심선 여유(RULE.road)는 9.5 다.
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 Edit 모드에서 실행한다. 40_landmarks 를 먼저 실행해 둔다.
 
 local DEADLINE = os.clock() + 5
@@ -35,14 +41,24 @@ local function bandOf(z)
 	if z > -123 then return "Entrance" elseif z > -211 then return "Mid" end
 	return "Deep"
 end
+-- 웨이브 2c(W2-35) 자리 규칙 값. 문 중심은 Landmarks 의 RockGate·CrystalGate 중심이다
+local DOORS = { { 0, -123 }, { 0, -211 } }
+local DOOR_R = 18 -- 문 중심 반경 안에는 나무·소나무를 두지 않는다(문 기둥이 나무에 가리지 않게)
+local LEAF_GAP = 2.5 -- 잎 경계 상자와 모든 OreSpawn 중심 사이 최소 수평 거리(HP 바가 잎에 가리지 않게)
+-- 잎이 줄기 중심에서 가로세로로 뻗을 수 있는 가장 먼 거리(경계 상자 기준). 아래 BUILD 의 크기·위치 범위 최댓값으로 잡아 올린 값이라 어떤 회전에서도 넘지 않는다.
+--   Trees: 곁 잎 중심 최대 3.2 + 곁 잎(한 변 ss <= 5.6, 높이 0.76 ss)의 반대각선 0.5 x 5.6 x sqrt(2 + 0.76^2) = 4.50 -> 7.7 (가운데 큰 잎은 0.5 x sqrt(2 x 9.4^2 + 6.39^2) = 7.38)
+--   Pines: 맨 아래 층 한 변 최대 6.8 인 정사각형이 y 로 돌 때 가로세로 반폭 최대 0.5 x 6.8 x sqrt(2) = 4.81
+local TREE_REACH, PINE_REACH = 7.7, 4.81
 -- 종류별 규칙: patch = 패치 중심에서 최소 거리, road = 길 중심선, struct = 구조물, edge = 절벽(걷는 영역 가장자리) 안쪽 최소, edgeMax = 최대,
---   rad = 점유 반지름, gap = 간격 여유(두 개체 중심 사이 = 반지름 합 + 여유)
+--   rad = 점유 반지름, gap = 간격 여유(두 개체 중심 사이 = 반지름 합 + 여유), leaf = 잎이 뻗는 최대 거리(OreSpawn 중심 거리 규칙), door = 문 중심 반경(W2-35)
+--   Trees 는 잎 규칙(leaf)이 더해져 중층 자리가 12/16 으로 모자라서 edge 를 7 에서 5 로, gap 을 1.5 에서 1 로 줄였다(W2-35 가 허락한 여유 조정. edgeMax 는 그대로.
+--   OreSpawn·길·구조물·마커·구조 지점·Z5b 금지 거리와 새 규칙 네 가지는 줄이지 않았다). 30개(입구 14 / 중층 16)가 모두 들어간다.
 local RULE = {
-	Trees = { patch = 14, road = 11, struct = 6, edge = 7, edgeMax = 40, rad = 4.6, gap = 1.5 },
-	Pines = { patch = 12, road = 10, struct = 5, edge = 6, edgeMax = 40, rad = 3.4, gap = 1 },
+	Trees = { patch = 14, road = 11, struct = 6, edge = 5, edgeMax = 40, rad = 4.6, gap = 1, leaf = TREE_REACH, door = DOOR_R },
+	Pines = { patch = 12, road = 10, struct = 5, edge = 6, edgeMax = 40, rad = 3.4, gap = 1, leaf = PINE_REACH, door = DOOR_R },
 	Bushes = { patch = 11.5, road = 9.5, struct = 4, edge = 4, rad = 2, gap = 0.8 },
-	Grass = { patch = 11, road = 9, struct = 4, edge = 3.5, rad = 0.9, gap = 0.4 },
-	Flowers = { patch = 11, road = 9, struct = 4, edge = 3.5, rad = 0.6, gap = 0.3 },
+	Grass = { patch = 11, road = 9.5, struct = 4, edge = 3.5, rad = 0.9, gap = 0.4 },
+	Flowers = { patch = 11, road = 9.5, struct = 4, edge = 3.5, rad = 0.6, gap = 0.3 },
 	Rocks = { patch = 12.5, road = 10, struct = 5, edge = 5, rad = 2.6, gap = 1 },
 	Carts = { patch = 12, road = 10, struct = 5, edge = 5, rad = 3.4, gap = 1 },
 	Crates = { patch = 11.5, road = 9.5, struct = 4, edge = 4, rad = 1.8, gap = 0.6 },
@@ -169,6 +185,12 @@ local function okPoint(x, z, R, occ)
 		if dx * dx + dz * dz < pr then return false end
 	end
 	if roadDist(x, z) < R.road then return false end
+	if R.door then -- 웨이브 2c(W2-35): 문 중심 반경 안에는 나무·소나무를 두지 않는다
+		for i = 1, #DOORS do
+			local dx, dz = DOORS[i][1] - x, DOORS[i][2] - z
+			if dx * dx + dz * dz < R.door * R.door then return false end
+		end
+	end
 	if inZone(x, z, 1) then return false end
 	for i = 1, #ob.rescue do
 		local dx, dz = ob.rescue[i][1] - x, ob.rescue[i][2] - z
@@ -187,6 +209,13 @@ local function okPoint(x, z, R, occ)
 				dx, dz = math.max(dx, 0), math.max(dz, 0)
 				if dx * dx + dz * dz < sm * sm then return false end
 			end
+		end
+	end
+	if R.leaf then -- 웨이브 2c(W2-35): 잎이 OreSpawn 위를 덮지 않게(가로나 세로 한쪽이 잎 최대 거리 + LEAF_GAP 이상)
+		local need = R.leaf + LEAF_GAP
+		for i = 1, #ob.spawns do
+			local s = ob.spawns[i]
+			if math.abs(s[1] - x) < need and math.abs(s[2] - z) < need then return false end
 		end
 	end
 	for i = 1, #occ do
@@ -258,6 +287,33 @@ local function genAnchored(kind, rng, occ)
 	out.tries = tries
 	return out
 end
+-- 절벽 위 소나무 높이(W2-35): (x, z) 를 덮는 Cliffs 부품(콜라이더·면 장식·모자·투명 벽) 가운데 가장 높은 윗면의 높이.
+--   세로 직선(x, z 고정)과 회전한 상자의 교차 구간 끝으로 잰다. 덮는 부품이 없으면(고른 모자가 늘 덮으므로 일어나지 않는다) fallback 을 돌려준다.
+local function cliffTop(x, z, fallback)
+	local best = -math.huge
+	local cliffsF = zone1:FindFirstChild("Cliffs")
+	for _, d in ipairs(cliffsF and cliffsF:GetDescendants() or {}) do
+		if d:IsA("BasePart") then
+			local cf, hs = d.CFrame, d.Size * 0.5
+			local o = cf:PointToObjectSpace(Vector3.new(x, 0, z))
+			local dr = cf:VectorToObjectSpace(Vector3.new(0, 1, 0))
+			local oa, da, ha = { o.X, o.Y, o.Z }, { dr.X, dr.Y, dr.Z }, { hs.X, hs.Y, hs.Z }
+			local t0, t1, hit = -math.huge, math.huge, true
+			for i = 1, 3 do
+				if math.abs(da[i]) < 1e-9 then
+					if math.abs(oa[i]) > ha[i] + 1e-6 then hit = false break end
+				else
+					local a, b = (-ha[i] - oa[i]) / da[i], (ha[i] - oa[i]) / da[i]
+					if a > b then a, b = b, a end
+					if a > t0 then t0 = a end
+					if b < t1 then t1 = b end
+				end
+			end
+			if hit and t0 <= t1 + 1e-6 and t1 > best then best = t1 end
+		end
+	end
+	return best > -math.huge and best or fallback
+end
 local function genCliff(rng, occ)
 	local R, out, tries = RULE.CliffPines, {}, 0
 	local groups = { Entrance = {}, Mid = {} }
@@ -280,7 +336,8 @@ local function genCliff(rng, occ)
 				if okPoint(wp.X, wp.Z, R, occ) then
 					used[c] = true
 					got += 1
-					out[#out + 1] = { x = wp.X, y = wp.Y, z = wp.Z, band = g }
+					local top = cliffTop(wp.X, wp.Z, wp.Y) -- 옆 절벽이 더 높으면 그 윗면에 선다(오차 안이면 고른 모자 윗면 그대로)
+					out[#out + 1] = { x = wp.X, y = (top > wp.Y + 1e-3) and top or wp.Y, z = wp.Z, band = g }
 					occ[#occ + 1] = { wp.X, wp.Z, R.rad }
 				end
 			end
@@ -495,12 +552,108 @@ local function dupNames(root)
 	return dup
 end
 local function fmtMin(v) return v == math.huge and "-" or string.format("%.1f", v) end
+local function f2(v) return v == math.huge and "-" or string.format("%.2f", v) end
+-- 새 규칙(W2-35) 점검 도우미: 모두 만들어진 부품으로 잰다
+-- 잎 부품(줄기 Trunk 를 뺀 부품)의 가로세로 경계 상자와 모든 OreSpawn 중심 사이 최소 수평 거리, 가장 가까운 부품 이름
+local function leafSpawnMin(folder)
+	local best, who = math.huge, "-"
+	for _, m in ipairs(folder:GetChildren()) do
+		for _, d in ipairs(m:GetChildren()) do
+			if d:IsA("BasePart") and d.Name ~= "Trunk" then
+				local b = aabbOf(d)
+				for i = 1, #ob.spawns do
+					local dx = math.max(math.abs(ob.spawns[i][1] - b[1]) - b[3], 0)
+					local dz = math.max(math.abs(ob.spawns[i][2] - b[2]) - b[4], 0)
+					local dd = math.sqrt(dx * dx + dz * dz)
+					if dd < best then best, who = dd, m.Name .. "/" .. d.Name end
+				end
+			end
+		end
+	end
+	return best, who
+end
+-- 문 중심에서 개체 중심(PrimaryPart)까지 최소 거리
+local function doorMin(folder)
+	local best, who = math.huge, "-"
+	for _, m in ipairs(folder:GetChildren()) do
+		local pp = m:IsA("Model") and m.PrimaryPart
+		if pp then
+			for i = 1, #DOORS do
+				local d = math.sqrt((pp.Position.X - DOORS[i][1]) ^ 2 + (pp.Position.Z - DOORS[i][2]) ^ 2)
+				if d < best then best, who = d, m.Name end
+			end
+		end
+	end
+	return best, who
+end
+-- 길 중심선에서 개체 중심(PrimaryPart)까지 최소 거리
+local function roadMinOf(folder)
+	local best, who = math.huge, "-"
+	for _, m in ipairs(folder:GetChildren()) do
+		local pp = m:IsA("Model") and m.PrimaryPart
+		if pp then
+			local d = roadDist(pp.Position.X, pp.Position.Z)
+			if d < best then best, who = d, m.Name end
+		end
+	end
+	return best, who
+end
+-- 종류 하나의 새 규칙 점검. 반환: 통과 여부, 글(규칙 대상이 아니면 nil)
+local function ruleReport(k, folder)
+	if k == "Trees" or k == "Pines" then
+		local d1, w1 = leafSpawnMin(folder)
+		local d2, w2 = doorMin(folder)
+		return d1 >= LEAF_GAP - 1e-3 and d2 >= DOOR_R - 1e-3,
+			string.format("%s 잎 경계 상자 - OreSpawn(%d) 최소 수평 거리 %s(%s, 기준 >= %.1f), 문 중심 최소 거리 %s(%s, 기준 >= %d)", k, #ob.spawns, f2(d1), w1, LEAF_GAP, f2(d2), w2, DOOR_R)
+	elseif k == "Grass" or k == "Flowers" then
+		local need = (k == "Flowers") and RULE.Flowers.road or 9
+		local r, w = roadMinOf(folder)
+		local note = (k == "Flowers") and "꽃 PrimaryPart(줄기)는 자리 그대로라 자리 규칙값" or "풀 PrimaryPart(풀잎 하나)는 자리에서 벗어날 수 있어 브리프 최소값"
+		return r >= need - 1e-3, string.format("%s 길 중심선 최소 거리(PrimaryPart) %s(%s, 기준 >= %.1f = %s. 자리 규칙은 %.1f)", k, f2(r), w, need, note, RULE[k].road)
+	elseif k == "CliffPines" then
+		local lo, hi, n = math.huge, -math.huge, 0
+		for _, m in ipairs(folder:GetChildren()) do
+			local tr = m:FindFirstChild("Trunk")
+			if tr then
+				n += 1
+				local bottom = tr.Position.Y - tr.Size.Y / 2
+				local g = bottom - cliffTop(tr.Position.X, tr.Position.Z, bottom)
+				lo, hi = math.min(lo, g), math.max(hi, g)
+			end
+		end
+		return n == KCOUNT.CliffPines and lo >= -0.05 - 1e-3 and hi <= 0.05 + 1e-3,
+			string.format("CliffPines %d그루 줄기 바닥 - 그 자리 최고 윗면 최소 %.3f 최대 %.3f (기준 |차이| <= 0.05. 소품은 모두 바닥을 0.05 묻는다)", n, lo, hi)
+	end
+	return true, nil
+end
+-- 자리(중심) 기준 값(만들기 전 dry 와 만든 뒤 둘 다 쓴다). list = { { x, z, y } ... }
+local function centerReport(k, list)
+	local R = RULE[k]
+	if k == "Trees" or k == "Pines" then
+		local doorMn, cheb = math.huge, math.huge
+		for _, p in ipairs(list) do
+			for i = 1, #DOORS do doorMn = math.min(doorMn, math.sqrt((p.x - DOORS[i][1]) ^ 2 + (p.z - DOORS[i][2]) ^ 2)) end
+			for i = 1, #ob.spawns do cheb = math.min(cheb, math.max(math.abs(ob.spawns[i][1] - p.x), math.abs(ob.spawns[i][2] - p.z))) end
+		end
+		return string.format("(자리) 문 중심 최소 거리 %s(>= %d), OreSpawn 까지 가로·세로 중 큰 쪽 최소 %s(>= 잎 최대 거리 %.2f + %.1f = %.2f)", f2(doorMn), DOOR_R, f2(cheb), R.leaf, LEAF_GAP, R.leaf + LEAF_GAP)
+	elseif k == "Grass" or k == "Flowers" then
+		local mn = math.huge
+		for _, p in ipairs(list) do mn = math.min(mn, roadDist(p.x, p.z)) end
+		return string.format("(자리) 길 중심선 최소 거리 %s(>= %.1f)", f2(mn), R.road)
+	elseif k == "CliffPines" then
+		local mx = 0
+		for _, p in ipairs(list) do mx = math.max(mx, math.abs(p.y - cliffTop(p.x, p.z, p.y))) end
+		return string.format("(자리) 절벽 소나무 자리 높이와 그 자리 최고 윗면의 차이 최대 %.3f(= 0)", mx)
+	end
+	return nil
+end
 
 local kind = ARGS.kind
 local props = zone1:FindFirstChild("Props")
 if kind == "verify" then
 	if not props then return "FAIL Props 폴더가 없다" end
 	local tObj, tParts, tShadow, tBad, tNeon, allObjs = 0, 0, 0, 0, 0, {}
+	local nRuleFail = 0
 	for _, k in ipairs(KINDS) do
 		local f = props:FindFirstChild(k)
 		if not f then
@@ -514,6 +667,11 @@ if kind == "verify" then
 			log("%s: 개체 %d(기대 %d) 부품 %d(기대 %d) 그림자 켠 %d(8 미만인데 켠 %d) Neon %d / 최소 거리 OreSpawn %s 길 %s 구조물 %s 마커 %s 구조지점 %s / 위반 ore %d road %d struct %d marker %d rescue %d zone %d",
 				k, nObj, KCOUNT[k], nParts, KCOUNT[k] * KPARTS[k], nShadow, nBadShadow, nNeon, fmtMin(mn.ore), fmtMin(mn.road), fmtMin(mn.struct), fmtMin(mn.marker), fmtMin(mn.rescue),
 				bad.ore, bad.road, bad.struct, bad.marker, bad.rescue, bad.zone)
+			local okR, txtR = ruleReport(k, f)
+			if txtR then
+				log("  %s 규칙(W2-35) %s", okR and "PASS" or "FAIL", txtR)
+				if not okR then nRuleFail += 1 end
+			end
 		end
 	end
 	local extra = {}
@@ -523,7 +681,7 @@ if kind == "verify" then
 	local b1, nContract = assertContract(props)
 	local b2, nExt = assertNoExternalAssets(props)
 	local hash, count = snapshot(props)
-	log("Props 합계: 개체 %d(기대 182), 부품 %d(기대 572, 승인 범위 543~601), 그림자 켠 %d, 8 미만인데 켠 %d, Neon %d", tObj, tParts, tShadow, tBad, tNeon)
+	log("Props 합계: 개체 %d(기대 182), 부품 %d(기대 572, 승인 범위 543~601), 그림자 켠 %d, 8 미만인데 켠 %d, Neon %d, 새 규칙(W2-35) 점검 실패 %d", tObj, tParts, tShadow, tBad, tNeon, nRuleFail)
 	log("모르는 하위 폴더 %d, 이름 중복 %d, 계약 위반 %d(검사 %d 부품), 외부 에셋·허용 밖 클래스 %d(검사 %d), snapshot %s (인스턴스 %d)", #extra, dupNames(props), #b1, nContract, #b2, nExt, tostring(hash), count)
 	for i = 1, math.min(#b1, 6) do log("  계약: %s", b1[i]) end
 	for i = 1, math.min(#b2, 6) do log("  에셋: %s", b2[i]) end
@@ -542,6 +700,8 @@ if ARGS.dry then
 	local bad, mn = verifyObjs((function() local t = {} for _, p in ipairs(list) do t[#t + 1] = { p.x, p.z } end return t end)())
 	log("(자리만 계산) 최소 거리 OreSpawn %s 길 %s 구조물 %s 마커 %s 구조지점 %s / 위반 ore %d road %d struct %d marker %d rescue %d zone %d, 경과 %.2f초",
 		fmtMin(mn.ore), fmtMin(mn.road), fmtMin(mn.struct), fmtMin(mn.marker), fmtMin(mn.rescue), bad.ore, bad.road, bad.struct, bad.marker, bad.rescue, bad.zone, os.clock() - (DEADLINE - 5))
+	local cr = centerReport(kind, list)
+	if cr then log(cr) end
 	return table.concat(LOG, "\n")
 end
 
@@ -566,6 +726,10 @@ local hash, count = snapshot(folder)
 log("%s 개체 %d(기대 %d), 부품 %d(기대 %d), 그림자 켠 %d(최대 치수 8 미만인데 켠 %d), Neon %d, 이름 중복 %d", kind, nObj, KCOUNT[kind], nParts, KCOUNT[kind] * KPARTS[kind], nShadow, nBadShadow, nNeon, dupNames(folder))
 log("최소 거리 OreSpawn %s(>=3) 길 %s(>=9) 구조물 %s(>=4) 마커 %s(>=5) 구조지점 %s(>=3), 위반 ore %d road %d struct %d marker %d rescue %d zone %d", fmtMin(mn.ore), fmtMin(mn.road), fmtMin(mn.struct), fmtMin(mn.marker), fmtMin(mn.rescue), bad.ore, bad.road, bad.struct, bad.marker, bad.rescue, bad.zone)
 log("계약 위반 %d(검사 %d 부품), 외부 에셋·허용 밖 클래스 %d(검사 %d), snapshot %s (인스턴스 %d), 경과 %.2f초", #b1, nContract, #b2, nExt, tostring(hash), count, os.clock() - (DEADLINE - 5))
+local okR, txtR = ruleReport(kind, folder)
+if txtR then log("%s 규칙(W2-35) %s", okR and "PASS" or "FAIL", txtR) end
+local crc = centerReport(kind, list)
+if crc then log(crc) end
 for i = 1, math.min(#b1, 6) do log("  계약: %s", b1[i]) end
 for i = 1, math.min(#b2, 6) do log("  에셋: %s", b2[i]) end
 return table.concat(LOG, "\n")

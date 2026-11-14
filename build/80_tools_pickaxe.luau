@@ -4,8 +4,9 @@
 --   Pickaxes 폴더는 공유 폴더라 지우지 않는다. 이 키트는 Pickaxe_01·Pickaxe_02 두 개만 지우고 다시 만든다(ReplicatedStorage.Assets 도 있으면 그대로 쓴다).
 --   Tool: RequiresHandle = true, CanBeDropped = false, ManualActivationOnly = true, Grip = CFrame.new(0, -0.55, 0), ToolTip = 단계 이름,
 --     속성 Tier(number)·DisplayName(string)·Kind = "Pickaxe". 부품 13 + WeldConstraint 12(Part0 = Handle, Part1 = 나머지 부품 하나씩, Handle 의 자식).
---   Handle 은 Block 0.30 x 2.50 x 0.30 이다(W2-01: Cylinder 는 축이 로컬 x 라서 Tool.Grip 이 자루를 따라가지 않는다). 나머지 원통 부품은 Cylinder 로
---     Size = (축 길이, 지름, 지름) 에 Angles(0, 0, 90°)로 세운다(레벨 디자인 §4.1). 위치·회전은 ToolSpace(원점 = Handle 중심, y 자루 위, z 앞)다.
+--   Handle 은 Block 0.30 x 2.50 x 0.30 이다(W2-01: Cylinder 는 축이 로컬 x 라서 Tool.Grip 이 자루를 따라가지 않는다). 손잡이 감김 부품(Grip, GripRing·GripBand,
+--     Lash1~Lash3)도 Cylinder 가 아니라 Block 이고 회전이 없다(W2-29: 사각 자루의 대각 0.424 모서리가 원통 지름 0.38~0.40 밖으로 나와 나무색 세로줄이 보였다).
+--     그래서 이 키트의 부품은 모두 Block 이다(Cylinder 0). 위치·회전은 ToolSpace(원점 = Handle 중심, y 자루 위, z 앞)다(레벨 디자인 §4.1).
 --   모든 부품 Anchored = false, Massless = true, CanCollide·CanTouch·CanQuery = false, CastShadow = false (PR-12). 스크립트·Sound·Highlight·메시 없음.
 --   용접은 부품 CFrame 을 모두 놓은 뒤에 만든다(W2-06: WeldConstraint 에는 C0·C1 이 없다). Edit 에서는 물리가 돌지 않으므로 움직여 보지 않고,
 --     그래프(12개, Part0 = Handle, 고립 부품 0)와 Handle 기준 상대 CFrame 숫자로 점검한다. 손에서의 방향(Grip)은 T10 이 눈으로 확인한다.
@@ -15,12 +16,13 @@
 local GRIP = CFrame.new(0, -0.55, 0) -- 레벨 디자인 §4.1(R15 기준)
 local WOOD, FABRIC, PLASTIC, METAL = Enum.Material.Wood, Enum.Material.Fabric, Enum.Material.SmoothPlastic, Enum.Material.Metal
 
--- 부품 행: { 이름, 모양, 크기 x, y, z(엔진 Size), 위치 x, y, z, 색, 재질, 회전 x, y, z(도) }. Cylinder 는 Size = (축 길이, 지름, 지름), 회전 z = 90 으로 세운다.
+-- 부품 행: { 이름, 모양, 크기 x, y, z(엔진 Size), 위치 x, y, z, 색, 재질, 회전 x, y, z(도) }. 지금은 모두 Block 이다(감김 부품도 Block, 회전 0, W2-29).
+--   모양 열은 남겨 둔다(3~16단계에서 다른 모양이 필요하면 쓴다. Cylinder 는 Size = (축 길이, 지름, 지름) 에 회전 z = 90 으로 세운다).
 local TIERS = {
 	{ name = "Pickaxe_01", display = "낡은 곡괭이", rows = {
 		{ "Handle", "Block", 0.30, 2.50, 0.30, 0, 0, 0, rgb(148, 100, 60), WOOD },
-		{ "Grip", "Cylinder", 0.65, 0.38, 0.38, 0, -0.78, 0, rgb(74, 52, 38), FABRIC, 0, 0, 90 },
-		{ "GripRing", "Cylinder", 0.06, 0.42, 0.42, 0, -0.46, 0, rgb(46, 34, 26), PLASTIC, 0, 0, 90 },
+		{ "Grip", "Block", 0.36, 0.65, 0.36, 0, -0.78, 0, rgb(74, 52, 38), FABRIC },
+		{ "GripRing", "Block", 0.40, 0.06, 0.40, 0, -0.46, 0, rgb(46, 34, 26), PLASTIC },
 		{ "Pommel", "Block", 0.40, 0.15, 0.40, 0, -1.28, 0, rgb(46, 34, 26), PLASTIC },
 		{ "Socket", "Block", 0.42, 0.45, 0.45, 0, 1.03, 0, rgb(96, 98, 108), METAL },
 		{ "ArmF1", "Block", 0.34, 0.31, 0.42, 0, 1.03, 0.40, rgb(150, 146, 150), METAL, 6 },
@@ -34,17 +36,17 @@ local TIERS = {
 	} },
 	{ name = "Pickaxe_02", display = "돌 곡괭이", rows = {
 		{ "Handle", "Block", 0.30, 2.50, 0.30, 0, 0, 0, rgb(178, 128, 74), WOOD },
-		{ "Grip", "Cylinder", 0.70, 0.38, 0.38, 0, -0.80, 0, rgb(205, 170, 110), FABRIC, 0, 0, 90 },
-		{ "GripBand", "Cylinder", 0.07, 0.42, 0.42, 0, -0.44, 0, rgb(120, 86, 56), PLASTIC, 0, 0, 90 },
+		{ "Grip", "Block", 0.36, 0.70, 0.36, 0, -0.80, 0, rgb(205, 170, 110), FABRIC },
+		{ "GripBand", "Block", 0.40, 0.07, 0.40, 0, -0.44, 0, rgb(120, 86, 56), PLASTIC },
 		{ "Pommel", "Block", 0.42, 0.16, 0.42, 0, -1.29, 0, rgb(110, 100, 92), PLASTIC },
 		{ "Hub", "Block", 0.56, 0.56, 0.60, 0, 1.00, 0, PAL.OreStoneDark, PLASTIC },
 		{ "ArmF1", "Block", 0.50, 0.46, 0.50, 0, 1.02, 0.54, PAL.OreStone, PLASTIC, 10 },
 		{ "ArmF2", "Block", 0.36, 0.34, 0.44, 0, 0.86, 0.99, PAL.OreStoneLight, PLASTIC, 34 },
 		{ "ArmB1", "Block", 0.50, 0.46, 0.50, 0, 1.02, -0.54, PAL.OreStone, PLASTIC, -10 },
 		{ "ArmB2", "Block", 0.36, 0.34, 0.44, 0, 0.86, -0.99, PAL.OreStoneLight, PLASTIC, -34 },
-		{ "Lash1", "Cylinder", 0.07, 0.40, 0.40, 0, 0.52, 0, rgb(214, 184, 124), FABRIC, 0, 0, 90 },
-		{ "Lash2", "Cylinder", 0.07, 0.40, 0.40, 0, 0.60, 0, rgb(214, 184, 124), FABRIC, 0, 0, 90 },
-		{ "Lash3", "Cylinder", 0.07, 0.40, 0.40, 0, 0.68, 0, rgb(214, 184, 124), FABRIC, 0, 0, 90 },
+		{ "Lash1", "Block", 0.36, 0.07, 0.36, 0, 0.52, 0, rgb(214, 184, 124), FABRIC },
+		{ "Lash2", "Block", 0.36, 0.07, 0.36, 0, 0.60, 0, rgb(214, 184, 124), FABRIC },
+		{ "Lash3", "Block", 0.36, 0.07, 0.36, 0, 0.68, 0, rgb(214, 184, 124), FABRIC },
 		{ "Chip", "Block", 0.14, 0.14, 0.14, 0, 1.32, 0, rgb(236, 234, 248), PLASTIC, 45, 0, 45 },
 	} },
 }
@@ -129,6 +131,11 @@ local EXPECT_NAMES = {
 	"Handle Grip GripBand Pommel Hub ArmF1 ArmF2 ArmB1 ArmB2 Lash1 Lash2 Lash3 Chip",
 }
 local EXPECT_TIP = { "낡은 곡괭이", "돌 곡괭이" }
+-- W2-29: 손잡이 감김 부품의 크기(따로 적은 기대값). 모두 Block 이고 Handle 기준 회전이 없다
+local EXPECT_WIND = {
+	{ Grip = { 0.36, 0.65, 0.36 }, GripRing = { 0.40, 0.06, 0.40 } },
+	{ Grip = { 0.36, 0.70, 0.36 }, GripBand = { 0.40, 0.07, 0.40 }, Lash1 = { 0.36, 0.07, 0.36 }, Lash2 = { 0.36, 0.07, 0.36 }, Lash3 = { 0.36, 0.07, 0.36 } },
+}
 local summary, nTools, nPartsAll, nWeldsAll = {}, 0, 0, 0
 for tier = 1, 2 do
 	local spec = TIERS[tier]
@@ -208,8 +215,25 @@ for tier = 1, 2 do
 				if p.Shape ~= Enum.PartType[d[2]] or p.Material ~= d[10] then bad("%s/%s 모양·재질 불일치", tn, d[1]) end
 			end
 		end
-		summary[#summary + 1] = string.format("%s (%s): 부품 %d, 용접 %d, 고립 %d, Handle %s %.2fx%.2fx%.2f, 상대 CFrame 최대 오차 %.1e (회전 내적 최소 %.7f)", tn, spec.display, #parts, #welds, isolated,
-			handle and handle.Shape.Name or "?", handle and handle.Size.X or 0, handle and handle.Size.Y or 0, handle and handle.Size.Z or 0, maxPos, maxRot)
+		-- W2-29: 모든 부품이 Block 이고, 감김 부품은 따로 적은 크기와 같고 Handle 기준 회전이 없다
+		local nNotBlock, nWind = 0, 0
+		for _, p in ipairs(parts) do
+			if p.Shape ~= Enum.PartType.Block then nNotBlock += 1 end
+		end
+		if nNotBlock > 0 then bad("%s Block 이 아닌 부품 %d (모두 Block 이어야 한다, W2-29)", tn, nNotBlock) end
+		for wn, ws in pairs(EXPECT_WIND[tier]) do
+			local p = t:FindFirstChild(wn)
+			if not (p and handle) then
+				bad("%s/%s 없음(감김 부품)", tn, wn)
+			else
+				nWind += 1
+				local rcf = handle.CFrame:ToObjectSpace(p.CFrame)
+				if (p.Size - V(ws[1], ws[2], ws[3])).Magnitude > 1e-4 then bad("%s/%s 크기 %.2fx%.2fx%.2f 가 W2-29 값과 다름", tn, wn, p.Size.X, p.Size.Y, p.Size.Z) end
+				if not cfNear(rcf, CFrame.new(rcf.Position)) then bad("%s/%s 에 회전이 있음(W2-29: 회전 0)", tn, wn) end
+			end
+		end
+		summary[#summary + 1] = string.format("%s (%s): 부품 %d, 용접 %d, 고립 %d, Handle %s %.2fx%.2fx%.2f, Block 아닌 부품 %d, 감김 Block 확인 %d, 상대 CFrame 최대 오차 %.1e (회전 내적 최소 %.7f)", tn, spec.display, #parts, #welds, isolated,
+			handle and handle.Shape.Name or "?", handle and handle.Size.X or 0, handle and handle.Size.Y or 0, handle and handle.Size.Z or 0, nNotBlock, nWind, maxPos, maxRot)
 	end
 end
 local e1 = assertNoExternalAssets(pickF, { allow = { "Tool", "WeldConstraint" } })
