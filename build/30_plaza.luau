@@ -3,7 +3,7 @@
 -- 만드는 것:
 --   Workspace.Zone1.Plaza (이 폴더만 지우고 다시 만든다)
 --     Floors: 광장·장터 바닥·테두리, 엠블럼 2, 판매 링 2 (8)    Gate: 존 문 아치 + 게이트 타워 (14, Atomic, 보 앞뒤 간판 2)
---     Kiosk(Folder): Booth(키오스크 22, Atomic) + Merchant(상인 NPC 10, Persistent, 태그 Merchant, 속성 Zone·Role)
+--     Kiosk(Folder): Booth(키오스크 22 + 투명 벽 9, Atomic) + Merchant(상인 NPC 10, Persistent, 태그 Merchant, 속성 Zone·Role)
 --     DepthBoard: 깊이 안내판 (8, 간판 1)    Beds: 화단 4 x 3    ReturnAltar: 귀환 포탈 돌 제단 9 + 표지 1 (간판 1)
 --   Workspace.Zone1.TempPhase1 (이 폴더만 지우고 다시 만든다. Phase2Action 속성은 달지 않는다 - 소켓은 ServerStorage.ZoneData)
 --     Stall: 임시 가판 23 + Keeper NPC 10 (태그 ShopStall, Persistent, 피벗 (15.5, 0.7, -38). BUILD_SHOP_STALL = false 이면 생략)
@@ -13,6 +13,7 @@
 --   SpawnLocation: 위치·크기 그대로, 색 Gold, 태그 ZoneArrival, 속성 Zone = 1, 기본 Decal 삭제
 -- 간판 글자는 한국어이고 TextLabel 속성 StringKey 에 키를 단다(world.<간판>.<줄>, Q28). NPC 2명에만 Highlight 가 있다.
 -- 충돌: 바닥(Ground), 존 문 기둥·타워 몸통·포탈 2 받침/기둥/면(Structure), 키오스크 Base·Counter(태그 없음, 면제). 나머지는 충돌·질의 없는 장식.
+--   키오스크 투명 벽 9(Booth 안 Barrier_Wall1~8 + Barrier_Lid, 태그 BarrierOnly 하나만, CanCollide true, CanQuery false, 투명 1. 아래 Plaza.Kiosk 절).
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 Edit 모드에서 실행.
 
 kitBegin("30_plaza", 180)
@@ -127,6 +128,19 @@ for i, k in ipairs({ 1, 3, 5 }) do
 	local th = rad(k * 45)
 	D(booth, "CoinStack" .. i, 0.9, 0.5, rel(bFr, 3.14 * math.cos(th), 3.15, 3.14 * math.sin(th)), "Gold", { material = Enum.Material.Metal })
 end
+-- 투명 벽(W2-51): 점프(7.2)로 카운터(윗면 3.6)를 넘어 상인 자리 안에 서는 것을 막는다. 카운터 8개 위에 같은 자리·방향·두께(0.9 x 2.7)로 얹은 벽 8 + 지붕 높이의 뚜껑 1.
+--   벽은 월드 y 3.55(카운터 윗면보다 0.05 아래라 카운터와 겹친다)에서 8.15(뚜껑 윗면, 가장 낮은 지붕 널 Roof1 윗면과 같다)까지다. 바깥 면이 카운터 바깥 면과 같아서
+--   걸을 수 있는 자리(길·판매 링·Base 가장자리)는 줄지 않는다. 뚜껑은 지름 7.0(반지름 3.5)이라 벽 자리(바깥 면 3.59) 안에 있고 속 빈 팔각(안쪽 변 2.69)을 덮는다.
+--   상인 머리 위(월드 7.0)는 뚜껑 아래(7.85)이고, 뚜껑 위(지붕 위)에 서는 것은 막지 않는다. 규칙은 절벽 투명 벽과 같다(BarrierOnly 하나만, CanCollide, CanQuery 끔, 투명 1).
+--   Booth(Atomic) 안에 둔다: 벽이 카운터와 함께 스트리밍으로 들어오고 나가서 '카운터만 있고 벽이 없는' 순간이 없다(Kiosk 폴더에 따로 두면 부품마다 따로 스트리밍된다).
+local WALL_BOTTOM, WALL_TOP = 3.55, 8.15 -- 월드 y
+local function barrierOpts() return { collide = true, query = false, tag = "BarrierOnly", trans = 1, hidden = true } end
+for k = 0, 7 do
+	local th = rad(k * 45)
+	P(booth, "Barrier_Wall" .. (k + 1), V(0.9, WALL_TOP - WALL_BOTTOM, 2.7),
+		rel(bFr, 3.14 * math.cos(th), (WALL_BOTTOM + WALL_TOP) / 2 - 0.7, 3.14 * math.sin(th), 0, -k * 45, 0), "White", barrierOpts())
+end
+D(booth, "Barrier_Lid", 7.0, 0.3, rel(bFr, 0, WALL_TOP - 0.15 - 0.7, 0), "White", barrierOpts())
 -- 상인 NPC: 키오스크 가운데, 북쪽(-z)을 본다. PrimaryPart = Torso(피벗 = Torso 중심). 서버·클라이언트는 위치를 GetPivot() 으로만 읽는다
 buildNpc(kiosk, "Merchant", at(0, 1.2, -38), { shirt = "Red", hat = "hat", hatColor = "Gold", mustache = true, stream = PERSIST, tag = "Merchant", attrs = { Zone = ZONE.Id, Role = "Sell" } })
 task.wait()

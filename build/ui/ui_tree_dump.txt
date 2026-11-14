@@ -206,7 +206,7 @@ Settings | ScreenGui | order=50 insets=Core on=0 reset=0 zib=Sibling
               Label | TextLabel | S=(1,0,1,0) tx=Bold/14/Ink x=Center
   Canvas | Frame | S=(1,0,1,0)
     Scale | UIScale | scale=1
-    Panel | Frame | S=420x288 P=(0.5,0,0.5,0) A=(0.5,0.5) bg=CreamDeep r=16 str=3/Ink
+    Panel | Frame | S=(0,420,1,-16) P=(0.5,0,0.5,0) A=(0.5,0.5) bg=CreamDeep r=16 str=3/Ink
       Face | Frame | S=(1,0,1,-5) bg=Cream r=16
         Header | Frame | S=420x44
           Title | TextLabel | S=(0.6,0,1,0) P=(0,16,0,0) tx=Bold/20/Ink key=settings.title
@@ -214,7 +214,7 @@ Settings | ScreenGui | order=50 insets=Core on=0 reset=0 zib=Sibling
             Face | Frame | S=(1,0,1,-5) bg=Red r=12
               Icon | Frame | S=20x20 P=(0.5,0,0.5,0) A=(0.5,0.5) ar=1 icon=Close
             HitArea | TextButton | S=44x44 P=(0.5,0,0.5,0) A=(0.5,0.5) act btn
-        Rows | ScrollingFrame | S=420x211 P=(0,0,0,44) clip scroll=Y auto=Y bar=4
+        Rows | ScrollingFrame | S=(1,0,1,-72) P=(0,0,0,44) clip scroll=Y auto=Y bar=8/Sky
           List | UIListLayout | dir=V pad=8 ha=Left va=Top
           Pad | UIPadding | L=12 R=12 T=4 B=4
           Row_LowFx | TextButton | S=(1,0,0,48) lo=1 bg=CreamDeep act btn r=12 str=2/Ink
@@ -281,9 +281,10 @@ Settings | ScreenGui | order=50 insets=Core on=0 reset=0 zib=Sibling
               Toggle | Frame | S=56x28 P=(1,-12,0.5,0) A=(1,0.5) bg=GrayDeep r=full str=2/Ink
                 Face | Frame | S=(1,0,1,-5) bg=Gray r=full
                   Knob | Frame | S=20x20 P=(0,4,0.5,0) A=(0,0.5) bg=White r=full str=2/Ink ar=1
-        Footer | Frame | S=420x28 P=(0,0,0,255)
+        Footer | Frame | S=(1,0,0,28) P=(0,0,1,-28)
           VersionLabel | TextLabel | S=(1,0,1,0) tx=Body/12/GrayDeep x=Center key=settings.version
       Fit | UIScale | scale=1
+      SizeLimit | UISizeConstraint | min=0x0 max=420x413
 Toasts | ScreenGui | order=60 insets=Core on=1 reset=0 zib=Sibling
   Templates | Folder
     ToastSmall | Frame | S=240x36 bg=NavyDeep hide r=12 str=3/Ink

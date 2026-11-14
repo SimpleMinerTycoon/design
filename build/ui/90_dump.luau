@@ -2,6 +2,7 @@
   UI 트리 덤프 (T06, 디자인팀). ModuleScript 소스: return function(L, names, deep) -> string
   names를 생략하면 ScreenGui 7개(Hud, HudFx, ModalDim, Shop, Settings, Toasts, Loading) 전부와 머리 두 줄을 돌려준다.
   형식: 한 줄에 '<2칸 들여쓰기><이름> | <클래스> | <주요 속성>'. UICorner, UIStroke, UIAspectRatioConstraint, UIGradient는 부모 줄의 속성으로 접는다.
+  UISizeConstraint는 자기 줄이 있고 min=가로x세로 max=가로x세로(dp, 무한이면 inf)를 적는다(설정 패널 SizeLimit, W2-49). 두께가 0보다 큰 스크롤 막대는 bar=두께/색 이름으로 적는다.
   IconKit 아이콘은 한 줄(icon=이름)로 줄이고 안쪽은 적지 않는다(deep가 true이면 안쪽까지 적는다. 두 번 돌려 같은지 비교할 때 쓴다).
   판(Plate)은 Base(이름 그대로, 립 색)와 자식 Face(면 색)로 보인다.
   S 크기, P 위치(0이면 생략), A 앵커(0,0이면 생략), bg 바탕색 이름(/투명도), r 모서리, str 외곽선 두께/색, tx 글꼴/크기/색, key 속성 StringKey.
@@ -66,6 +67,12 @@ return function(L, names, deep)
       add("va=" .. o.VerticalAlignment.Name)
     elseif o:IsA("UIPadding") then
       add("L=" .. num(o.PaddingLeft.Offset) .. " R=" .. num(o.PaddingRight.Offset) .. " T=" .. num(o.PaddingTop.Offset) .. " B=" .. num(o.PaddingBottom.Offset))
+    elseif o:IsA("UISizeConstraint") then
+      local function lim(v)
+        return v == math.huge and "inf" or num(v)
+      end
+      add("min=" .. lim(o.MinSize.X) .. "x" .. lim(o.MinSize.Y))
+      add("max=" .. lim(o.MaxSize.X) .. "x" .. lim(o.MaxSize.Y))
     elseif o:IsA("GuiObject") then
       add("S=" .. sz(o.Size))
       if o.Position ~= UDim2.new() then
@@ -118,7 +125,7 @@ return function(L, names, deep)
           add('text="' .. o.Text .. '"')
         end
       elseif o:IsA("ScrollingFrame") then
-        add("scroll=" .. o.ScrollingDirection.Name .. " auto=" .. o.AutomaticCanvasSize.Name .. " bar=" .. num(o.ScrollBarThickness))
+        add("scroll=" .. o.ScrollingDirection.Name .. " auto=" .. o.AutomaticCanvasSize.Name .. " bar=" .. num(o.ScrollBarThickness) .. (o.ScrollBarThickness > 0 and ("/" .. col(o.ScrollBarImageColor3)) or ""))
       end
       if o.AutomaticSize ~= Enum.AutomaticSize.None then
         add("auto=" .. o.AutomaticSize.Name)

@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | v0.2.3 (2026-11-14, 웨이브 2c: 웨이브 2a T08·T09 실측 반영). v0.2.2는 2026-11-14(웨이브 2 T08 반영). v0.2.1은 2026-11-10(웨이브 1 마무리), v0.2는 2026-11-10(웨이브 1 T05), v0.1은 2026-11-09 |
+| 버전 | v0.2.4 (2026-11-14, 웨이브 2d: T10 화면 결함 고치기 - 키오스크 투명 벽, 구리 끝 색, 곡괭이 축 실측). v0.2.3은 2026-11-14(웨이브 2c: 웨이브 2a T08·T09 실측 반영). v0.2.2는 2026-11-14(웨이브 2 T08 반영). v0.2.1은 2026-11-10(웨이브 1 마무리), v0.2는 2026-11-10(웨이브 1 T05), v0.1은 2026-11-09 |
 | 작성 | 디자인팀 · 레벨 디자이너 |
 | 읽는 사람 | PM(검수), 디자인팀(빌드 스크립트 작성), 개발팀(광석 서비스·상인·곡괭이 연결), UI/UX 디자이너 |
 | 단계 | 1주 차 프로토타입 → 게이트 '15분 테스트'(5명 중 이탈 0) |
@@ -315,7 +315,7 @@ ReplicatedStorage
 
 #### 2.3.2 장터 광장: 키오스크, 임시 가판, 깊이 안내판
 
-**광석 상인 키오스크** (중심 (0, -38), 22부품 + NPC 10부품). 로컬 원점은 장터 바닥 윗면 0.7이다. `Plaza.Kiosk`는 Folder이고 구조물 Model `Booth`(Atomic)와 상인 Model `Merchant`(Persistent)는 형제다.
+**광석 상인 키오스크** (중심 (0, -38), 22부품 + 투명 벽 9 + NPC 10부품). 로컬 원점은 장터 바닥 윗면 0.7이다. `Plaza.Kiosk`는 Folder이고 구조물 Model `Booth`(Atomic)와 상인 Model `Merchant`(Persistent)는 형제다.
 
 | 부품 | 모양 | 크기 | 위치 | 색 | 충돌 |
 |---|---|---|---|---|---|
@@ -326,6 +326,16 @@ ReplicatedStorage
 | RoofCap | Block | 1.6×1.6×1.6, 회전 (45,0,45) | (0, 8.5, 0) | `Red` | X |
 | Finial | Cylinder(세움) | 지름 1.6 × 0.3 | (0, 9.9, 0) | `Gold` Metal | X |
 | CoinStack1~3 | Cylinder(세움) | 지름 0.9 × 0.5 | 카운터 위 3곳 (y 2.95) | `Gold` Metal | X |
+| Barrier_Wall1~8 | Block(투명 1) | 0.9×4.6×2.7 | 카운터와 같은 자리·방향(반지름 3.14, 각 k×45°), 월드 y 3.55~8.15(중심 5.85) | `White` | O (`BarrierOnly`) |
+| Barrier_Lid | Cylinder(세움, 투명 1) | 지름 7.0 × 0.3 | (0, 7.3, 0)(월드 y 7.85~8.15) | `White` | O (`BarrierOnly`) |
+
+**키오스크 투명 벽(W2-51, 웨이브 2d)** — T10 검수가 점프(높이 7.2)로 카운터(윗면 3.6)를 넘어 상인 자리 안에 서는 것을 찾았다(지붕·기둥은 충돌이 없다). 이월 C-33의 기대('안으로 못 들어간다')에 맞춰 보이지 않는 벽을 두었다.
+
+- **모양**: 카운터 8개 위에 같은 자리·방향·두께로 얹은 벽 8(`Barrier_Wall1~8`, 월드 y 3.55 → 8.15)과 지붕 높이의 뚜껑 1(`Barrier_Lid`, 지름 7.0, 윗면 8.15 = 가장 낮은 지붕 널 `Roof1` 윗면)이다. 벽 바깥 면이 카운터 바깥 면(반지름 3.59)과 같아서 걸을 수 있는 자리(길·판매 링·`Base` 가장자리 반지름 4.2까지)는 줄지 않는다. 판매 링(반지름 7)과 상인 자리, 판매 거리 12는 그대로다.
+- **틈이 없는 까닭**(웨이브 2d 계산): 벽 아래는 카운터 윗면보다 0.05 아래(겹침 0.05), 이웃한 벽은 길이 2.7이라 가운데선에서 0.1 겹치고 바깥 면 모서리에 폭 0.25·깊이 0.31의 막힌 홈만 남으며, 뚜껑(반지름 3.5)은 속 빈 팔각(바깥 꼭짓점 2.91)을 덮고 벽 윗부분과 겹친다. 상인 머리 끝(월드 7.0)은 뚜껑 아래(7.85)다. 지름 1.0 공(캐릭터의 가장 작은 변)이 바깥에서 안으로 들어갈 길이 있는지 0.25 격자로 채워 보니 0칸이다(지름 0.3, 격자 0.1에서도 0칸). 뚜껑이나 벽을 빼면 12,992칸이 새서 시험이 새는 곳을 알아본다(`build/tools/kiosk_leak_check.luau`).
+- **지붕 위에는 설 수 있다**: 뚜껑이 지붕 널과 같은 높이라 `Base` 가장자리(윗면 1.2)에서 제대로 뛰면(발이 8.4까지 오른다) 지붕 위에 올라설 수는 있지만 안으로 떨어지지는 못한다. 막지 않는다(상인과 겹치지 않는다: 상인 머리 끝 7.0 < 뚜껑 아래 7.85).
+- **규칙**은 절벽 투명 벽과 같다: 태그 `BarrierOnly` 하나만, `Anchored`, `CanCollide = true`, `CanQuery = false`, `CanTouch = false`, `CastShadow = false`, `Transparency = 1`, 렌더 예산에는 세지 않는다(투명 1이라 정적 렌더 합계 1,176은 그대로).
+- **놓는 자리**는 `Booth`(Atomic) 안이다: 벽이 카운터와 함께 스트리밍으로 들어오고 나가서 '카운터만 있고 벽이 없는' 순간이 없다. `Kiosk` 폴더에 따로 두면 부품마다 따로 스트리밍된다. `BootCheck`의 CanQuery 계약은 `BarrierOnly` 태그를 위치와 상관없이 예외로 본다.
 
 **상인 NPC** (키오스크 가운데, 북쪽 -z를 본다, 10부품, 블록 조립, Humanoid 없음). `Model.PrimaryPart = Torso`(피벗 = Torso 중심, 월드 (0, 3.25, -38)), 태그 `Merchant`, 속성 `Zone = 1`·`Role = "Sell"`, `ModelStreamingMode = Persistent`. 서버·클라이언트는 위치를 `GetPivot()`으로만 읽는다.
 
@@ -424,6 +434,7 @@ NPC `Stall.Keeper`는 상인과 같은 블록 인형(10부품, 콧수염 대신 
 - 울타리(`TempPhase1.Fence`): 말뚝 (0.5×3.2×0.5) 6스터드 간격 19개 + 가로대 (54×0.3×0.3, 높이 1.2 / 2.4 위) 4개, `Wood`. 선: x = 42, z -14 ~ 40 / z = -14, x 42 ~ 96(끝은 절벽 안쪽 면에 닿는다). 부품 23 + 표지판 3("펫 캠프 · 곧 열려요", `StringKey` `world.camp.sign`) = 26.
 - 투명 벽: `Zone1.Cliffs.Barriers`의 2개(`Barrier_CampWest` 0.6×20×57, `Barrier_CampNorth` 57×20×0.6. 울타리 선 뒤, 절벽 안으로 3스터드 파고들어 틈이 없다), `Transparency = 1`, `CanCollide = true`, `CanQuery = false`, `CanTouch = false`, 태그 `BarrierOnly` 하나만. **울타리가 낮아서(3.2) 점프로 넘는 것을 막는 용도**다. `BUILD_CONSTRUCTION_FENCE = false`이면 울타리·표지·투명 벽 없이 소켓만 둔다.
 - 서쪽 날개 포탈 자리표시 주변은 열려 있다(가까이서 볼 수 있어야 한다).
+- 키오스크 안 벽(웨이브 2d, W2-51)은 위 울타리 뒤 벽과 같은 규칙으로 `Plaza.Kiosk.Booth` 안에 9개(벽 8 + 뚜껑 1)가 있다(§2.3.2).
 
 **PlayArea** — `ServerStorage.ZoneData.Zone1.PlayArea`: 투명 박스(`CanCollide/CanQuery/CanTouch = false`), 태그 `PlayArea`, 속성 `Zone = 1`. 중심 (0, 30, -143), 크기 (212, 80, 374). 서버가 플레이어 루트가 이 박스 밖이면 `ZoneArrival`(스폰)으로 되돌린다(개발팀의 속도 검사와 같은 자리). 레벨 디자인 v0.1의 옛 이름은 변경 기록에 있다.
 
@@ -495,7 +506,7 @@ UI/UX 스펙 §7.2가 존 1에 요청한 태그와 계획 4.2의 표를 합쳤�
 | `GuideMarker` ×4 | 투명 파트 1×1×1 | ZoneData `Markers` — `ZoneEntrance` (0, 0.9, -38), `TutorialNode` (31, 0.52, -54), `GuideMid` (0, 0.52, -159), `GuideDeep` (0, 0.52, -264) | `Zone`, `Key` | 서버: 안내 폴백 좌표, 거리 기준점 |
 | `Socket` ×4 | 투명 파트 | ZoneData `Sockets` (§2.7 표) | `Kind`, `Phase`, `Replaces`, `Index`, `Phase2Action` | 2단계 빌드 |
 | `Ground` / `Cliff` / `Structure` | 충돌 파트 | `Workspace.Zone1.*` | — | `MovementGuard` 겹침 검사, BootCheck |
-| `BarrierOnly` | 투명 벽 2 | `Workspace.Zone1.Cliffs.Barriers` | — | BootCheck(CanQuery 계약 예외) |
+| `BarrierOnly` | 투명 벽 11(울타리 뒤 2 + 키오스크 9) | `Workspace.Zone1.Cliffs.Barriers`, `Workspace.Zone1.Plaza.Kiosk.Booth` | — | BootCheck(CanQuery 계약 예외) |
 | (태그 없음) | 구조 지점 44개(끼임 규칙) | ZoneData `Rescue` — 이름 `R_<구간>_<k>`(구간 = `Entrance`·`Mid`·`Deep`, 길 위 20), `R_<패치 id>_Edge`(활성 패치 24) | `Zone = 1` | 서버(끼임 규칙. 길 위 + 패치마다 길 쪽 가장자리 1개로 활성 노드 192개 모두 반경 30 안에 1개 이상, PF-52) |
 
 - 마커·볼륨 파트는 전부 `Anchored`, `Transparency = 1`, `CanCollide/CanQuery/CanTouch = false`, `Locked = true`다(ZoneData). 별도 판매·상점 볼륨은 만들지 않는다(판매는 `Sell` 리모트, 상점은 HUD 버튼. 계획 2장).
@@ -701,13 +712,14 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 | VeinA | 0.7×2.0×0.7 | (0.4, 2.3, 0.3) | (18, 30, -22) | `OreCopperVein` (240,85,20) | **Neon** | X |
 | VeinB | 0.6×1.6×0.6 | (-1.0, 2.2, -0.6) | (-22, -15, 28) | `OreCopperVein` | **Neon** | X |
 | VeinC | 0.55×1.3×0.55 | (1.2, 1.7, -0.7) | (15, 60, 40) | `OreCopperVein` | **Neon** | X |
-| Tip | 0.45×0.45×0.45 | (0.65, 3.25, 0.25) | (45, 0, 45) | `OreCopperTip` (255,140,60) | **Neon** | X |
+| Tip | 0.45×0.45×0.45 | (0.65, 3.25, 0.25) | (45, 0, 45) | `OreCopperTip` (255,100,30) | **Neon** | X |
 | Patina | 0.9×0.12×0.7 | (-1.3, 1.35, 1.0) | (10, 20, 8) | `OrePatina` (70,215,190) | SmoothPlastic | X |
 
 - 글로우가 읽히려면 Bloom이 필요하다(§5.2). 저사양에서 Bloom이 꺼지면 Neon 면의 밝은 주황이 그대로 '희귀'를 알려 준다.
 - 희귀 노드는 `Highlight`·파티클 없이 정적이다. 리스폰할 때 한 번만 반짝인다(§3.5).
 - 구리 표의 `Facet`은 계획 4.2의 이름 `Facet1`로 적는다(V1~V3 모두 같은 이름).
 - 맥 색은 웨이브 2a 검수 뒤 (240,85,20)·(255,140,60)으로 바꿨다(W2-30). 앞의 값 (255,150,64)·(255,210,140)은 지금 조명에서 노랗게 보여 금처럼 읽혔다.
+- 끝 큐브 `Tip`만 T10 Play 화면(`Bloom` 켬)에서 밝은 노랑으로 튀어(D3) 웨이브 2d에 (255,100,30)으로 낮췄다(W2-50. 재질은 Neon 그대로, 템플릿 3개의 `Tip` 색 하나만 바뀌었다). Edit 화면에서 돌·석탄 옆에 놓고 가까이와 20스터드에서 찍은 캡처로 색상각을 쟀더니 맥 약 22°(주황 빨강), 새 끝 약 34°(주황), 옛 끝 약 48~57°(노랑)라 맥과 같은 주황 계열로 읽힌다. Play 화면에서도 노랗게 보이면 맥과 같은 (240,85,20)으로 한다(W2-50).
 - 석탄 `Shine1`(`Facet1` 윗면 위, W2-27)과 `Shine2`(`Body`와 같은 회전, W2-28)의 위 값은 웨이브 2a에서 승인됐다.
 
 **실측 최저점·윗점**(웨이브 2 T08, 2026-11-14, Studio에서 `70_ore_templates` 자체 점검이 부품 꼭짓점으로 계산, 피벗 기준 y)
@@ -802,7 +814,7 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 ### 4.1 공통 규칙
 
 - **손 크기 = 참고 샘플 × 0.5** (`HAND_SCALE = 0.5`, 한 상수). 참고: `ServerStorage.ArtReference.PickaxeSamples.Sample1_BlockPickaxe`(BasePart 16개: 곡괭이 14 + 진열대 `Pedestal`·`PedestalTop` 2, Studio 실측 2026-11-14. 자루 5.0, 머리 폭 5.24). 샘플은 진열용이라 손에 드는 크기의 약 2배다(GAME_DESIGN). 샘플 숫자는 부록 E에 기록해 두었다(ArtReference가 Studio 재시작 직후 한때 비어 보였다).
-- **축**: 자루가 **세로(+y가 머리 쪽)**, 머리의 두 날이 **앞뒤(±z, +z가 앞)**, 두께가 x. Roblox R15는 오른손 그립에서 기본 `Tool.Grip`일 때 `Handle`의 +y가 위, +z가 앞이라 이 방향이면 팔을 들어 쥔 모습에서 곡괭이가 곧게 서고 날이 앞뒤로 향한다(RightGripAttachment 방향에서 계산한 값이므로 **플레이에서 눈으로 확인**한다). 손에 든 방향과 앞뒤는 T10이 Play에서 확인한다(W2-38).
+- **축**: 자루가 **세로(+y가 머리 쪽)**, 머리의 두 날이 **앞뒤(±z)**, 두께가 x. 손에 들었을 때의 앞뒤는 T10이 Play에서 실측했다(W2-38, 2026-11-14): 머리가 위에 있고, 긴 날(`ArmB`, 도구 좌표 -z 쪽)이 캐릭터가 보는 **앞쪽**, 짧고 녹슨 날(`ArmF`, +z 쪽)이 **몸 쪽**이며, 자루는 앞으로 약 28도 기울어 선다(R15가 도구를 드는 기본 자세). 곧 도구 좌표에서 **-z가 앞**이고 +z가 몸 쪽이다. 옛 설명('+z가 앞')은 `RightGripAttachment` 방향에서 계산한 가정이었고 실측은 반대였다. 부품 이름 `ArmF`·`ArmB`의 F·B는 설계 때 +z·-z에 붙인 이름표일 뿐 손에서의 앞뒤가 아니다(이름·모양·`Grip`은 계약이라 바꾸지 않는다). 지금 아바타(작은 동물형)에서는 곡괭이가 손이 아니라 몸 앞에 살짝 떠 보인다. 채굴 동작과 표준 아바타에서의 모습은 T15·T18M이 본다.
 - **쥐는 자리**: 손이 자루 중심에서 0.55 아래(손잡이 Grip 중앙)를 쥐도록 `Tool.Grip = CFrame.new(0, -0.55, 0)`에서 시작한다. 부호가 반대면(머리를 쥐게 되면) 뒤집는다. 약간 앞으로 기울이고 싶으면 x축 ±12° 이내.
 - **모양 규칙**: 곡괭이에 `Cylinder`는 없다. `Handle`은 `Block` 0.30 × 2.50 × 0.30이다(W2-01). `Cylinder`의 축은 로컬 x라서 `Tool.Grip`(`Handle` 로컬 좌표)이 자루를 따라가지 않고 손에서 자루가 옆으로 눕는다. `Block`이면 자루가 로컬 +y라서 `Grip = CFrame.new(0, -0.55, 0)`이 자루 위에 놓인다. 손잡이 감김 부품(`Grip`, `GripRing`·`GripBand`, `Lash1`~`Lash3`)도 `Block`이다(W2-29. 사각 자루의 모서리가 원통 밖으로 보였다). 크기는 아래 표 그대로이고 회전은 없다.
 - **Tool 속성**: `Name = "Pickaxe_<두 자리 단계>"`(예: `Pickaxe_01`), `RequiresHandle = true`, `CanBeDropped = false`, `ManualActivationOnly = true`(기본 클릭이 채굴을 일으키지 않게), `ToolTip = 단계 이름`. 속성 `Tier`(number), `DisplayName`(string), `Kind = "Pickaxe"`. 모든 부품은 `Handle`에 **`WeldConstraint`**(`Part0 = Handle`, `Part1 = 부품`, 이름 `Weld_<부품 이름>`, `Handle`의 자식)로 붙인다. `WeldConstraint`에는 C0·C1이 없으므로 **부품 CFrame을 모두 놓은 뒤에 만든다**(W2-06). Edit에서는 물리가 돌지 않아 움직여 보지 않고, 용접 그래프(12개, `Part0 = Handle`, 고립 부품 0)와 `Handle` 기준 상대 CFrame 숫자로 점검한다(`80_tools_pickaxe` 자체 점검).
@@ -831,7 +843,7 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 | 12 | ArmB4 | Block | 0.14 × 0.10 × 0.24 | (0, 0.69, -1.19) | -48 | (200,196,200) 날카로운 끝 | Metal |
 | 13 | RustPatch | Block | 0.36 × 0.10 × 0.34 | (0, 1.24, +0.30) | +6 | (196,120,76) | Metal |
 
-- 앞쪽 날(+z)은 `ArmF3`에서 끝나 **부러졌고**(샘플의 4번째 마디가 없고 끝이 녹슨 주황), 뒤쪽 날(-z)은 4마디로 온전하다. 머리 폭 z -1.31 ~ +1.13(실측), 자루 y ±1.25.
+- +z 쪽 날(`ArmF`, 손에 들면 몸 쪽, §4.1)은 `ArmF3`에서 끝나 **부러졌고**(샘플의 4번째 마디가 없고 끝이 녹슨 주황), -z 쪽 날(`ArmB`, 손에 들면 앞쪽)은 4마디로 온전하다. 머리 폭 z -1.31 ~ +1.13(실측), 자루 y ±1.25.
 - 샘플 대비 변경 요약: `Handle` 5.0×0.45(Cylinder) → 0.30×2.50×0.30(Block, W2-01), `Grip` 1.3×0.55(Cylinder) → 0.36×0.65×0.36(Block, W2-29), 팔 4마디 → 앞 3 + 뒤 4, `GripRingLow`·`GripRingHigh` 2개 → 1개, 색은 철회색에서 바랜 갈색·녹.
 
 ### 4.3 2단계 돌 곡괭이 (`Pickaxe_02`) — 13부품
@@ -925,7 +937,7 @@ GAME_DESIGN의 규칙을 단계 표로 고정한다. 한 함수 `buildPickaxe(ti
 | 광석 | `OreStone` / `OreStoneLight` / `OreStoneDark` / `OreStoneChip` | 196,192,220 / 222,218,240 / 160,156,188 / 180,176,204 | 돌 |
 | | `OreCoal` / `OreCoalLight` / `OreCoalDark` / `OreCoalShine` | 58,58,76 / 78,78,100 / 38,38,52 / 150,160,190 | 석탄 |
 | | `OreCopperRock` / `OreCopperRockLight` | 96,78,88 / 118,96,108 | 구리 바위 |
-| | `OreCopperVein` / `OreCopperTip` / `OrePatina` | 240,85,20 / 255,140,60 / 70,215,190 | 구리 맥·끝(Neon), 녹청 |
+| | `OreCopperVein` / `OreCopperTip` / `OrePatina` | 240,85,20 / 255,100,30 / 70,215,190 | 구리 맥·끝(Neon), 녹청 |
 | 수레 | `Wheel` | 70,70,88 | 광산 수레(몸통 `Red`, 테두리 `Gold`) |
 
 **구역이 바뀔 때의 색 흐름**: 바닥 잔디(초록) → 라임(연두-노랑) → 슬레이트(청회) , 절벽 라벤더-회색 → 따뜻한 갈색 지층 → 어두운 보라 슬레이트. 깊어질수록 **차갑고 어두워지고**, 광석 자리(갈색 흙 원판)와 구리의 주황은 그대로라서 따뜻한 색이 '값비싼 것'의 신호가 된다.
@@ -991,7 +1003,7 @@ GAME_DESIGN의 규칙을 단계 표로 고정한다. 한 함수 `buildPickaxe(ti
 | 정적 렌더 부품(광석 제외) | ≤ 1,300 | 1,800 | **1,176**(실측, 웨이브 2a. T05 538 + 랜드마크 66 + 소품 572. T05 몫은 지면 70, 광장·장터·임시 구조물 172, 절벽 296. 숨은 상자(Z5b) 약 50을 더하면 약 1,226) |
 | 광석 노드 부품(동시, 최대) | ≤ 950 | 1,150 | **약 858**(노드 192가 전부 살아 있을 때. 평소 40~70%) |
 | 렌더 부품 합계(최악) | ≤ 2,300 | 2,500 | 약 2,134(숨은 상자 포함 약 2,184. 패키지가 클라이언트에서 만드는 부품 약 100 포함) |
-| 투명 마커·볼륨(렌더 안 됨) | | 300 | Workspace 210(OreSpawn 208, 투명 벽 2) + ServerStorage 57(볼륨·마커·소켓 13, 구조 지점 44) |
+| 투명 마커·볼륨(렌더 안 됨) | | 300 | Workspace 219(OreSpawn 208, 투명 벽 11: 울타리 뒤 2 + 키오스크 9) + ServerStorage 57(볼륨·마커·소켓 13, 구조 지점 44) |
 | 키오스크 반경 150 안 부품 | ≤ 1,200 | 1,500 | 약 800 |
 | `Neon` 부품 | ≤ 120 | | 정적 월드 21(실측: T05 2 + 랜드마크 9 + 소품 10). 구리 노드 맥·끝 64를 더하면 85 |
 | 정적 `SurfaceGui`/`BillboardGui` | ≤ 12 | | 10(실측. T05 몫 8: 아치 2, 안내판 1, 포탈 2 자리표시 1, 공사 표지 3, 귀환 표지 1 + 문 간판 2) |
@@ -1010,7 +1022,7 @@ GAME_DESIGN의 규칙을 단계 표로 고정한다. 한 함수 `buildPickaxe(ti
 | 규칙 | 값 |
 |---|---|
 | 고정 | 월드 부품은 전부 `Anchored = true`. **예외는 Tool 부품뿐**(손에 붙으므로 Anchored = false, Massless) |
-| 충돌 | `CanCollide = true`는 지면 슬랩, 문턱, 광장·장터 바닥, 절벽 콜라이더, 키오스크 Base·Counter, 기둥·타워·문 기둥, 포탈 2 받침·기둥·면, 노드 `Body`, 투명 벽뿐. 장식은 모두 false |
+| 충돌 | `CanCollide = true`는 지면 슬랩, 문턱, 광장·장터 바닥, 절벽 콜라이더, 키오스크 Base·Counter, 기둥·타워·문 기둥, 포탈 2 받침·기둥·면, 노드 `Body`, 투명 벽(절벽 울타리 뒤 2 + 키오스크 9)뿐. 장식은 모두 false |
 | 질의 | 계획 3장 규칙 5(SB-MV-15): 보행 가능한 모든 충돌 면(지면 슬랩, 광장·장터 바닥, 문턱, 절벽 콜라이더, 바위 턱·디딤돌)과 `CanCollide = true` 구조물은 `CanQuery = true` + 태그 `Ground`·`Cliff`·`Structure` 중 하나(키오스크 Base·Counter, NPC, 노드 `Body`, SpawnLocation, Baseplate는 태그 요구만 면제). **길과 흙 원판은 충돌·질의·태그 없는 장식**이다(서버 광선은 그 아래 슬랩에 맞는다). 서 있을 수 없는 투명 벽은 `CanCollide = true`·`CanQuery = false`에 태그 `BarrierOnly` 하나만. 그 밖의 장식은 `CanQuery = false`(레이캐스트·카메라 비용 절감). 검사는 `99_validate`의 `assertContract`·`rayGrid` |
 | 접촉 | `CanTouch = false` 전부 |
 | 그림자 | **최대 치수 8스터드 미만 → `CastShadow = false`**. 켜는 것은 절벽 콜라이더, 아치 보, 타워 몸통, 문 기둥, 수정 첨탑 중심, 큰 참나무 잎 덩어리, 소품 나무의 가운데 잎(실측 135개: T05 93 + 랜드마크 22 + 소품 나무 가운데 잎 20) |
@@ -1043,7 +1055,7 @@ departments/design/build/
 | `05_zonedata` | PlayArea 1, BandZone 3, PlaceZone 1, GuideMarker 4, Socket 4, 구조 지점 44(투명 파트) | `ServerStorage.ZoneData.Zone1` 전체 | 57 | 없음 |
 | `10_ground` | 구역 바닥 3, 문턱 2, 길 17, 패치 흙 원판 48, Baseplate 색·Texture 삭제 | `Zone1/Ground` | 70 | 없음 |
 | `20_cliffs` | 콜라이더 86(조각 70 + 볼록 모서리 16), 면 장식 140, 모자 70, 투명 벽 2 | `Zone1/Cliffs` | 296 + 2 | 없음(산술) |
-| `30_plaza` | 광장·장터 바닥, 아치+타워, 키오스크+상인, 깊이 안내판, 화단, 귀환 제단, 임시 가판+Keeper, 포탈 2 자리표시, 공사 울타리, SpawnLocation 색·태그·속성·Decal 삭제 | `Plaza`, `TempPhase1` | 84 + 88 = 172 | 없음 |
+| `30_plaza` | 광장·장터 바닥, 아치+타워, 키오스크+상인, 깊이 안내판, 화단, 귀환 제단, 임시 가판+Keeper, 포탈 2 자리표시, 공사 울타리, 키오스크 투명 벽 9, SpawnLocation 색·태그·속성·Decal 삭제 | `Plaza`, `TempPhase1` | 84 + 88 = 172 (+ 투명 벽 9) | 없음 |
 | `40_landmarks` | 바위 문, 수정 문, 수정 첨탑(+광장), 큰 참나무 | `Landmarks` | 66 | 없음 |
 | `50_props` | 나무 30, 소나무 20, 덤불 24, 풀 30, 꽃 30, 바위 20, 수레 2, 상자·통 6, 심층 수정 10, 절벽 위 소나무 10 (182개) | `Props` | 572 | 1501~1510 (종류 순번, 아래) |
 | `60_ore_spawns` | OreSpawn 192(+ TempReserve 16, 태그 없음) | `OreSpawns` | 208 (투명 마커) | **없음(산술)** |
@@ -1633,6 +1645,7 @@ ArtReference는 Studio를 다시 열었을 때 한때 비어 보였다(이후 �
 | 2026-11-10 | v0.2.1 | 웨이브 1 마무리(PM 결정 W1-50~58, 규칙 9). `99_validate`: 태그 개수를 Workspace 안/ZoneData 안으로 나눠 셈, 예산을 목표 1,300(WARN)·한도 1,800(FAIL)로 나누고 이 키트 몫은 INFO, Highlight 기대 개수를 스위치에서 계산, 지면 광선 격자(Baseplate 제외)와 대조 시험 추가, 광석 템플릿·곡괭이 Tool 검사 추가(폴더가 없거나 비어 있으면 SKIP), 출력에 WARN·SKIP 추가. 공용 점검 함수: root가 nil이면 SKIP, 태그 면제를 `Merchant` 태그 Model·이름이 `Keeper`인 Model로 좁힘, 외부 에셋 속성(`TextureId` 등) 검사, 반복 상한(watchdog). `30_plaza`의 SpawnLocation 면 종류(`TopSurface`·`BottomSurface`) 두 줄 삭제. 맵은 바꾸지 않았다(snapshot 해시 6곳이 웨이브 1 검수 때와 같다) |
 | 2026-11-14 | v0.2.2 | 웨이브 2 T08(PM 결정 W2-01·W2-04~W2-06·W2-12). 광석 템플릿 9개와 곡괭이 Tool 2개를 Studio에 만들고 이 문서를 맞췄다. §3.4: `Base`는 투명이고 충돌·질의·접촉 끔, `Body`만 충돌, 최저점 기준 ≥ -0.20과 실측 윗점 표(W2-04), 구리 `Facet` → `Facet1`, V3 규칙에 구리 `VeinB`·`VeinC` 크기 맞바꿈과 `Base` 회전 없음, 석탄 `Shine1`을 `Facet1` 윗면 위로(표 숫자 위치는 판이 `Facet1` 안에 묻혔다), `Shine2` 회전을 `Body`와 같게. §4: `Handle`을 `Block` 0.30×2.50×0.30으로(W2-01), 이름 `Pickaxe_T0N` → `Pickaxe_0N`, `Weld` → `WeldConstraint`(부품 CFrame을 다 놓은 뒤 만든다, W2-06), 보관 경로 문장 정리, 샘플 부품 수 14 → BasePart 16개(곡괭이 14 + 진열대 2). §6.4 Tool 행·§8.1 아이콘 이름·부록 E 샘플 부품 수. '가챠'는 v0.2에서 이미 '랜덤 상자'로 고쳐져 있어 바꿀 곳이 없었다 |
 | 2026-11-14 | v0.2.3 | 웨이브 2c(PM 결정 W2-27~W2-35, 웨이브 2a 실측 반영). 머리·상태: T08·T09가 만들었다고 고침. 예산 약 1,240 → 실측 1,176(숨은 상자 포함 약 1,226), Neon 21, 정적 `SurfaceGui` 10, 그림자 켠 부품 135. §2.6: 첨탑 앞 광장 윗면 0.52 → 바깥 0.56·안쪽 0.60(W2-31), 랜드마크 실측(66부품, 높이 기준, 충돌 12블록, 간판 `StringKey`). §3.4: 구리 맥 색 → (240,85,20)·(255,140,60)(W2-30. 앞의 값은 노랗게 보였다), 실제 폭 열, 석탄 `Shine1`·`Shine2` 승인(W2-27·W2-28). §4: 손잡이 감김 부품 Cylinder → Block(W2-29. 사각 자루 모서리가 원통 밖으로 보였다), 머리 폭 실측(+1.13, ±1.27), 앞뒤는 T10이 Play에서 확인(W2-38). §5.1 팔레트 구리 두 값. §5.2 `Technology`는 스크립트로 읽고 쓸 수 없어 `LightingStyle` Soft가 ShadowMap에 해당(W2-11), 26개 값 적용 확인. §6.3 소품 종류별 표와 규칙 요약(W2-35 네 규칙 포함). PM 검수 뒤 글 여섯 곳을 맞췄다(상태 문장, §4.2 `Grip` 치수, §6.1 최악 합계, §6.2 그림자 수, §6.3 규칙 (1), §9 질문 3) |
+| 2026-11-14 | v0.2.4 | 웨이브 2d(PM 6차 결정 W2-49~W2-51·W2-54, T10 화면 결함 가운데 디자인 몫). §2.3.2: 키오스크 투명 벽 9개(`Booth` 안 `Barrier_Wall1~8` + `Barrier_Lid`, `BarrierOnly`)와 틈이 없는 까닭·계산을 더했다(W2-51). §2.5·§2.8·§6.1~6.3: 투명 벽 수 2 → 11(울타리 뒤 2 + 키오스크 9)과 태그 표 자리. §3.4·§5.1: 구리 끝 `OreCopperTip` (255,140,60) → (255,100,30)(W2-50). §4.1·§4.2: 곡괭이 축을 T10 실측에 맞게 고쳤다(머리 위, 긴 날 `ArmB`(-z)가 앞, 짧은 녹슨 날 `ArmF`(+z)가 몸 쪽, 자루 앞으로 약 28도. 모양·`Grip`은 그대로, W2-54). 설정 패널 치수(W2-49)는 UI 스펙 §5.9에 있다. |
 
 **근거**
 

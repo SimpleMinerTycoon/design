@@ -1,26 +1,38 @@
 --[[
   StarterGui.Settings 빌드 (T06, 디자인팀). UI 스펙 5.9, 6.2 + 계획 2장, 4.6(Config.Play.Settings): 설정 행 7개 = Names.Setting과 1:1.
-  ModuleScript 소스: return function(L). Panel(420x288)은 판이라 내용이 Panel.Face 안에 들어간다. 행은 Rows(ScrollingFrame) 안에서 LayoutOrder 순서:
+  ModuleScript 소스: return function(L). Panel은 판이라 내용이 Panel.Face 안에 들어간다. 행은 Rows(ScrollingFrame) 안에서 LayoutOrder 순서:
   Row_LowFx, Row_Sfx, Row_Language, Row_Guide, Row_UiScale, Row_ButtonScale, Row_Music (Row_ButtonSize 자리에 Row_ButtonScale).
   토글 행: 행 전체가 TextButton(높이 48 히트). 분할 행: 칸 Opt_<값>이 TextButton(폭 78, 높이 48)이고 칸 번호 = 설정 정수 코드.
   칸 수는 Config.Play.Settings 값 개수다: Language 3(0 자동, 1 한국어, 2 English), UiScale 3(0 작게, 1 보통, 2 크게), ButtonScale 2(0 보통, 1 크게).
   Row_Music은 음악이 생길 때까지 Visible = false, Row_ButtonScale은 Edit에서 Visible = true(터치가 아니면 SettingsController가 숨긴다).
   '준비 중' 줄과 왼손 모드 줄은 만들지 않는다(Q27). 켬 상태: Toggle.Face Green + 립 GreenDeep, 끔: Gray + 립 GrayDeep (컨트롤러가 바꾼다).
+  패널 치수(W2-49, 웨이브 2d): 폭 420, 높이는 캔버스 높이 - 16(위아래 8씩)이고 UISizeConstraint(SizeLimit)가 413에서 멈춘다. 413 = 머리 44 + 줄 창 336 + 꼬리 28 + 립 5.
+  줄 창 336 = 보이는 6줄(Row_Music 숨김) x 48 + 간격 5 x 8 + 위아래 패딩 4 + 4. Rows는 Face 높이 - 72(머리 + 꼬리), Footer는 Face 아래에 붙는다.
+  그래서 캔버스 높이 429 이상이면 6줄이 스크롤 없이 다 보이고, 그보다 낮으면 패널이 줄고 줄 창에 스크롤이 남는다(줄 높이 48은 그대로).
+  스크롤바는 두께 8, 색 Sky(밝고 바탕 Cream과 색이 달라 눈에 띈다. 막대 그림이 반투명이라 화면에서는 연한 하늘색으로 보인다). 컨트롤러 없이 이 트리만으로 되고, Fit(UIScale)은 1로 둔다(높이가 이미 캔버스 안이라 줄일 일이 없다).
+  UISizeConstraint는 상위 UIScale 아래에서 dp(배율 전) 단위다(Studio 실측 2026-11-14: Canvas UIScale 2, MaxSize 150 -> AbsoluteSize 300).
 ]]
 
 return function(L)
   local U, O, V, F, T, B, P, Sh = L.U, L.O, L.V, L.F, L.T, L.B, L.Plate, L.Sh
   local g, cv, tpl = L.gui("Settings", 50, "Core", false)
-  local panel, pf = P(cv, "Panel", "Cream", { lip = "CreamDeep", s = O(420, 288), p = U(0.5, 0, 0.5, 0), a = V(0.5, 0.5) })
+  -- 치수(W2-49): 줄 창 336 = 6줄 x 48 + 간격 5 x 8 + 위아래 패딩 8. 패널 최대 높이 413 = 머리 + 줄 창 + 꼬리 + 립
+  local HEAD_H, FOOT_H, ROWS_H = 44, 28, 6 * 48 + 5 * 8 + 2 * 4
+  local PANEL_MAX_H = HEAD_H + ROWS_H + FOOT_H + Sh.Lip
+  local panel, pf = P(cv, "Panel", "Cream", { lip = "CreamDeep", s = U(0, 420, 1, -16), p = U(0.5, 0, 0.5, 0), a = V(0.5, 0.5) })
   L.scale(panel, "Fit")
+  local limit = Instance.new("UISizeConstraint")
+  limit.Name = "SizeLimit"
+  limit.MaxSize = Vector2.new(420, PANEL_MAX_H)
+  limit.Parent = panel
 
-  local hd = F(pf, "Header", { s = O(420, 44) })
+  local hd = F(pf, "Header", { s = O(420, HEAD_H) })
   T(hd, "Title", "Title", { c = "Ink", p = O(16, 0), s = U(0.6, 0, 1, 0), key = "settings.title" })
   L.closeButton(hd)
-  local rows = L.scroll(pf, "Rows", true, { p = O(0, 44), s = O(420, 211), ScrollBarThickness = 4, ScrollBarImageColor3 = L.Theme.Colors.GrayDeep })
+  local rows = L.scroll(pf, "Rows", true, { p = O(0, HEAD_H), s = U(1, 0, 1, -(HEAD_H + FOOT_H)), ScrollBarThickness = 8, ScrollBarImageColor3 = L.Theme.Colors.Sky })
   L.list(rows, true, 8)
   L.pad(rows, 12, 12, 4, 4)
-  local ft = F(pf, "Footer", { p = O(0, 255), s = O(420, 28) })
+  local ft = F(pf, "Footer", { p = U(0, 0, 1, -FOOT_H), s = U(1, 0, 0, FOOT_H) })
   T(ft, "VersionLabel", "Caption", { c = "GrayDeep", x = "C", s = U(1, 0, 1, 0), key = "settings.version" })
 
   local function rowBase(parent, name, lo, button)

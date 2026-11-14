@@ -1,7 +1,7 @@
 --!nocheck
 -- 99_validate.luau : 존 1 맵 기본 키트 검증 (디자인팀, 웨이브 1 T05). 읽기만 한다(아무것도 고치지 않는다). Edit 모드에서 실행.
 -- 기대 개수는 스위치에서 계산한다: RESERVE_E07_E10 = true 이면 OreSpawn 활성 192(80/48/64) + 예비 16(E07·E10 TempReserve), false 이면 208(96/48/64).
--- 검사: 개수·예산·Anchored·CanQuery·충돌 태그·볼륨 위치(Workspace 에 볼륨·마커·소켓 0)·스크립트/외부 에셋 0·MapRoot·ShopStall·스트리밍 값·구조 지점(PF-52)·
+-- 검사: 개수·예산·Anchored·CanQuery·충돌 태그·BarrierOnly 위치·키오스크 투명 벽(W2-51)·볼륨 위치(Workspace 에 볼륨·마커·소켓 0)·스크립트/외부 에셋 0·MapRoot·ShopStall·스트리밍 값·구조 지점(PF-52)·
 --   지면 광선 격자(BootCheck 규칙 + Baseplate 제외)·공용 점검 함수, 그리고 T08 뒤에 쓰이는 광석 템플릿 9개·곡괭이 Tool 2개(폴더가 없거나 비어 있으면 SKIP).
 -- 출력: 줄마다 PASS / FAIL / WARN(목표 초과 같은 경고. FAIL 로 세지 않는다) / SKIP(점검할 폴더가 아직 없다) / INFO, 마지막 줄 RESULT PASS n / FAIL m / WARN w / SKIP s.
 -- ARGS.csv = true: OreSpawn 좌표 CSV 와 구조 지점 CSV 도 돌려준다(도구 zone1_layout_check.py --csv / --rescue 와 0.1 이내 대조).
@@ -184,6 +184,72 @@ end
 local fenceModel = temp:FindFirstChild("Fence")
 local barriers = cliffs:FindFirstChild("Barriers")
 check("공사 울타리·표지·투명 벽 (BUILD_CONSTRUCTION_FENCE)", (fenceModel ~= nil) == BUILD_CONSTRUCTION_FENCE and (barriers ~= nil) == BUILD_CONSTRUCTION_FENCE, string.format("Fence %s, Barriers %s", tostring(fenceModel ~= nil), tostring(barriers ~= nil)))
+-- 키오스크 투명 벽(W2-51)과 BarrierOnly 위치 규칙. 벽은 Booth(Atomic) 안의 Barrier_Wall1~8(카운터 위에 같은 자리·방향·폭 0.9·길이 2.7) + Barrier_Lid(지름 7.0 원판).
+--   규칙 값은 절벽 투명 벽과 같다: BarrierOnly 하나만, Anchored, CanCollide, CanQuery·CanTouch·CastShadow 끔, 투명 1. 투명 1이라 렌더 합계(아래 6)에는 안 들어가고 '투명 마커·벽' 수에 센다.
+do
+	local kioskF = plaza:FindFirstChild("Kiosk")
+	local boothM = kioskF and kioskF:FindFirstChild("Booth")
+	local kbad, nBar, nWall = {}, 0, 0
+	local minOv, maxOv, tops, lidTxt = math.huge, -math.huge, {}, "뚜껑 없음"
+	local function ruleOk(d)
+		local tags = CollectionService:GetTags(d)
+		return d.Anchored and d.CanCollide and not d.CanQuery and not d.CanTouch and not d.CastShadow and d.Transparency == 1 and #tags == 1 and tags[1] == "BarrierOnly"
+	end
+	if boothM then
+		for _, d in ipairs(boothM:GetChildren()) do
+			if string.sub(d.Name, 1, 8) == "Barrier_" then
+				nBar += 1
+				if not (d:IsA("Part") and ruleOk(d)) then kbad[#kbad + 1] = d.Name .. " 규칙 값" end
+			end
+		end
+		for k = 1, 8 do
+			local w, c = boothM:FindFirstChild("Barrier_Wall" .. k), boothM:FindFirstChild("Counter" .. k)
+			if not (w and c and w:IsA("Part") and w.Shape == Enum.PartType.Block) then
+				kbad[#kbad + 1] = "Barrier_Wall" .. k .. " 없음"
+			else
+				nWall += 1
+				local ov = (c.Position.Y + c.Size.Y / 2) - (w.Position.Y - w.Size.Y / 2) -- 벽 아래가 카운터 윗면보다 얼마나 아래인가
+				minOv, maxOv = math.min(minOv, ov), math.max(maxOv, ov)
+				tops[#tops + 1] = w.Position.Y + w.Size.Y / 2
+				local same = math.abs(w.Position.X - c.Position.X) < 1e-3 and math.abs(w.Position.Z - c.Position.Z) < 1e-3 and math.abs(w.Size.X - c.Size.X) < 1e-3 and math.abs(w.Size.Z - c.Size.Z) < 1e-3
+					and w.CFrame.RightVector:Dot(c.CFrame.RightVector) > 0.99999 and w.CFrame.LookVector:Dot(c.CFrame.LookVector) > 0.99999 and w.CFrame.UpVector:Dot(c.CFrame.UpVector) > 0.99999
+				if not same then kbad[#kbad + 1] = "Barrier_Wall" .. k .. " 가 Counter" .. k .. " 와 같은 자리·방향이 아님" end
+			end
+		end
+		local lid, base = boothM:FindFirstChild("Barrier_Lid"), boothM:FindFirstChild("Base")
+		local merchant = kioskF and kioskF:FindFirstChild("Merchant")
+		if not (lid and base and merchant and lid:IsA("Part") and lid.Shape == Enum.PartType.Cylinder) then
+			kbad[#kbad + 1] = "Barrier_Lid(원판)·Base·Merchant 중 없는 것"
+		else
+			local lidTop, rLid = lid.Position.Y + lid.Size.X / 2, lid.Size.Y / 2
+			local axisUp = math.abs(lid.CFrame.RightVector:Dot(Vector3.yAxis)) > 0.99999
+			local mcf, msz = merchant:GetBoundingBox()
+			local headTop = mcf.Position.Y + msz.Y / 2
+			local wallTop = tops[1] or 0
+			for _, t in ipairs(tops) do
+				if math.abs(t - wallTop) > 1e-3 then kbad[#kbad + 1] = "벽 윗면이 같지 않음" break end
+			end
+			if not axisUp or math.abs(lidTop - wallTop) > 1e-3 or math.abs(lid.Position.X - base.Position.X) > 1e-3 or math.abs(lid.Position.Z - base.Position.Z) > 1e-3 then
+				kbad[#kbad + 1] = "뚜껑이 세워지지 않았거나 윗면·가운데가 벽과 다름"
+			end
+			if rLid > 3.14 + 0.45 or rLid < 2.69 / math.cos(math.rad(22.5)) then kbad[#kbad + 1] = string.format("뚜껑 반지름 %.2f (벽 바깥 면 3.59 이하, 속 빈 팔각 바깥 꼭짓점 2.91 이상이어야 한다)", rLid) end
+			if headTop >= lid.Position.Y - lid.Size.X / 2 then kbad[#kbad + 1] = string.format("상인 머리 %.2f 가 뚜껑 아래 %.2f 이상", headTop, lid.Position.Y - lid.Size.X / 2) end
+			lidTxt = string.format("윗면 %.2f, 뚜껑 반지름 %.2f, 상인 머리 %.2f < 뚜껑 아래 %.2f", lidTop, rLid, headTop, lid.Position.Y - lid.Size.X / 2)
+		end
+		if minOv < 0.04 or maxOv > 0.1 then kbad[#kbad + 1] = string.format("벽과 카운터 겹침 %.2f~%.2f (0.04~0.1이어야 틈이 없다)", minOv, maxOv) end
+	end
+	check("키오스크 투명 벽: Booth 안 Barrier_ 9개(벽 8 + 뚜껑 1), 규칙 값(BarrierOnly 하나만·Anchored·CanCollide·CanQuery/CanTouch/CastShadow 끔·투명 1), 카운터 위 같은 자리·방향, 뚜껑이 벽 안쪽을 덮음",
+		boothM ~= nil and nBar == 9 and nWall == 8 and #kbad == 0, string.format("Barrier_ %d (벽 %d), 벽 아래가 카운터 윗면보다 %.2f~%.2f 아래, %s%s", nBar, nWall, minOv, maxOv, lidTxt, #kbad > 0 and (" 위반: " .. table.concat(kbad, "; ")) or ""))
+	local nTagged, nBadLoc = 0, 0
+	for _, inst in ipairs(CollectionService:GetTagged("BarrierOnly")) do
+		if inst:IsDescendantOf(workspace) then
+			nTagged += 1
+			if not ((barriers and inst:IsDescendantOf(barriers)) or (kioskF and inst:IsDescendantOf(kioskF))) then nBadLoc += 1 end
+		end
+	end
+	local expBarrier = (BUILD_CONSTRUCTION_FENCE and 2 or 0) + 9
+	check("BarrierOnly 위치 규칙: Workspace 안 태그는 Zone1.Cliffs.Barriers(울타리 뒤 2)와 Zone1.Plaza.Kiosk(키오스크 9) 아래에만 있다(계획 3장 태그 표)", nTagged == expBarrier and nBadLoc == 0, string.format("태그 %d (기대 %d), 자리 밖 %d", nTagged, expBarrier, nBadLoc))
+end
 check("SpawnLocation: 위치 (0,0.5,0)·크기 (12,1,12) 그대로, 색 Gold, 속성 Zone=1, Decal 0", sp ~= nil and near(sp.Position, V(0, 0.5, 0), 0.001) and sp.Size == V(12, 1, 12) and sp.Color == PAL.Gold and sp:GetAttribute("Zone") == 1 and sp:FindFirstChildOfClass("Decal") == nil, sp and tostring(sp.Position) or "없음")
 check("Baseplate: Texture 0, 색 OuterGround, 위치·크기 그대로", bp ~= nil and bp:FindFirstChildOfClass("Texture") == nil and bp.Color == PAL.OuterGround and bp.Size == V(2048, 16, 2048) and near(bp.Position, V(0, -8, 0), 0.001), bp and "" or "없음")
 

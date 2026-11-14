@@ -196,6 +196,7 @@
 - `50_props`: 웨이브 2c에 10종류를 새 규칙으로 만든 뒤 `verify` snapshot `e5205f0a`(765). 종류마다 한 번씩 두 번 더 다시 만들어도 종류별 해시와 합계가 같았다(6.2의 표). 웨이브 2a의 `52017f26`은 옛 규칙의 결과다.
 - T05 폴더(`99_validate`의 `ARGS = { snap = true }`와 같은 식): Ground `c22f239e`/75, Cliffs `4e487b88`/303, OreSpawns `4a19fafd`/239, TempPhase1 `5930bf4c`/116, ZoneData.Zone1 `31868844`/63은 그대로다. Plaza만 `16927221`/123에서 `c2e7e118`/123으로 바뀌었다: 구리 맥 색이 바뀌어(W2-30) 깊이 안내판 `IconCopper`의 색 하나만 달라졌다(Plaza 123개를 부품별로 대조해 달라진 것이 이 한 값뿐임을 확인했고, 한 번 더 돌려 해시가 같았다). `SpawnLocation`은 위치·크기·색·태그·속성이 그대로다(전후 대조 같음).
 - T08 몫(README 'T08 키트'): Ores `6a3d7052` → `689b2e23`(67), Pickaxes `f67db04d` → `53b632ba`(53).
+- 웨이브 2d(2026-11-14, W2-50·W2-51): Plaza는 키오스크 투명 벽 9개가 늘어 `c2e7e118`/123 → `2a9c9570`/132, Ores는 구리 끝 색이 바뀌어 `689b2e23` → `f3a8a705`(67)가 됐다. 나머지 폴더(Ground, Cliffs, OreSpawns, TempPhase1, ZoneData.Zone1, Landmarks, Props, Pickaxes, 조명 읽은 값)는 그대로다. 자세한 대조는 `build/README.md`의 '웨이브 2d' 절.
 
 ### 6.5 `Studio = 미러` 서명 (`길이 | 줄바꿈 | crc32`)
 
@@ -209,6 +210,8 @@
 | `build/99_validate.luau` | 32753 \| 497 \| `29548986` | 같다 |
 
 웨이브 2c에 함께 올려 대조한 파일: `build/30_plaza.luau` 18806 \| 325 \| `0d097413`(그대로), `build/70_ore_templates.luau` 14545 \| 253 \| `f3c6daa0`(그대로), `build/80_tools_pickaxe.luau` 14854 \| 252 \| `350cafbf`(감김 Block으로 바뀜). 조각 모듈은 `ServerStorage.__Stage_D2c`에 남겨 두었고 PM 검수가 서명을 대조한 뒤 지운다.
+
+웨이브 2d에 `build/lib/00_common.luau`(구리 끝 값 한 줄, 25410 \| 539 \| `6ce3d08b`), `build/30_plaza.luau`(20618 \| 339 \| `da3e5744`), `build/99_validate.luau`(37902 \| 563 \| `58c47ad2`)의 서명이 바뀌었다. 위 표의 `00_common`·`99_validate` 값은 웨이브 2c 때의 값이고, 지금 값은 `build/README.md`의 '웨이브 2d' 절에 있다.
 
 ### 6.6 RT-57 패턴 (로컬, 웨이브 2c에 고친 빌드 파일)
 

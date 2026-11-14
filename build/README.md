@@ -11,15 +11,16 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 | `05_zonedata.luau` | `ServerStorage.ZoneData.Zone1` 전체(PlayArea·Bands·Places·Markers·Sockets·Rescue)를 지우고 다시 만든다 | T05 |
 | `10_ground.luau` | 구역 바닥 3, 문턱 2, 길 17, 패치 흙 원판, Baseplate 색·Texture 삭제 | T05 |
 | `20_cliffs.luau` | 절벽 콜라이더·면 장식·모자, 공사 울타리 뒤 투명 벽 | T05 |
-| `30_plaza.luau` | 광장·장터, 아치+타워, 키오스크+상인, 깊이 안내판, 화단, 귀환 제단, 임시 가판, 포탈 2, 공사 울타리, SpawnLocation 색·태그·속성·Decal 삭제 | T05 |
+| `30_plaza.luau` | 광장·장터, 아치+타워, 키오스크+상인(`Booth` 안에 보이지 않는 벽 9개 `Barrier_Wall1~8`·`Barrier_Lid`, 점프로 안에 서는 것을 막는다, W2-51), 깊이 안내판, 화단, 귀환 제단, 임시 가판, 포탈 2, 공사 울타리, SpawnLocation 색·태그·속성·Decal 삭제 | T05 |
 | `60_ore_spawns.luau` | OreSpawn 192 + TempReserve 16 | T05 |
-| `99_validate.luau` | 개수·예산(목표 1,300 경고·한도 1,800 실패)·계약·태그·구조 지점·지면 광선 격자(Baseplate 제외)·스트리밍 검사와, T08 뒤에 쓰는 광석 템플릿 9·곡괭이 Tool 2 검사(폴더가 없거나 비어 있으면 SKIP). 출력만 한다. 격자 반복은 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓴다(W1-89) | T05 |
+| `99_validate.luau` | 개수·예산(목표 1,300 경고·한도 1,800 실패)·계약·태그·`BarrierOnly` 위치 규칙·키오스크 투명 벽(개수·규칙 값·카운터 위 같은 자리, W2-51)·구조 지점·지면 광선 격자(Baseplate 제외)·스트리밍 검사와, T08 뒤에 쓰는 광석 템플릿 9·곡괭이 Tool 2 검사(폴더가 없거나 비어 있으면 SKIP). 출력만 한다. 격자 반복은 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓴다(W1-89) | T05 |
+| `tools/kiosk_leak_check.luau` | 키오스크 투명 벽이 새는지 계산한다(`execute_luau` Edit에 그대로 붙여 돌린다. 지름 1.0·0.3 공이 바깥에서 상인 자리 안으로 들어갈 길이 있는지 격자 채우기로 보고, 뚜껑·벽을 뺀 대조도 돌린다. 읽기만 한다, 약 7초). 웨이브 2d | 웨이브 2d |
 | `tools/zone1_layout_check.py` | 패치·노드·구조 지점 계산과 검증(파이썬 표준 라이브러리만) | T05 |
 | `reference/*.luau` | 아트 레퍼런스(ArtReference) 빌드 | 기존 |
 | `40_landmarks.luau` | 랜드마크 66부품(바위 문·수정 문·수정 첨탑과 앞 원형 광장·큰 참나무, 모델 5개, 문 간판 2). `Workspace.Zone1.Landmarks`만 지우고 다시 만든다 | T09 |
 | `50_props.luau` | 소품 182개·572부품(`Workspace.Zone1.Props`의 종류별 하위 폴더 10개). 종류마다 한 번씩 부르고(`ARGS.kind`), 그 하위 폴더만 지우고 다시 만든다 | T09 |
 | `90_lighting.luau` | `Lighting` 속성과 자식(레벨 디자인 §5.2 표 26개 값)과 `ColorCorrection` 하나. `Lighting.Technology`는 읽지도 쓰지도 않는다 | T09 |
-| `70_ore_templates.luau` | `ServerStorage.Assets.Ores`(이 폴더만 지우고 다시 만든다)에 `Ore_Stone_V1~3`·`Ore_Coal_V1~3`·`Ore_Copper_V1~3` Model 9개를 만든다. `PrimaryPart = Base`, `Base.PivotOffset = (0, -0.1, 0)`(피벗 = 바닥 중심), `Atomic`, 속성은 `OreId`·`Width`·`HalfHeight`·`Variant` 네 개뿐이다. 부품은 돌 5·석탄 6·구리 8(투명 `Base` 포함), 전부 `Anchored`이고 `Base`는 투명·충돌·질의·접촉 끔, `Body`만 충돌, `Base`를 뺀 부품은 `CanQuery = true`다. V2는 V1의 거울상, V3는 V1을 +120° 돌리고 `Facet1`·`Facet2`(구리는 `VeinB`·`VeinC`) 크기를 맞바꾼 것이다. 석탄 `Shine1`만 표 숫자 대신 `Facet1` 윗면 위로 놓았다(레벨 디자인 §3.4). 구리 맥·끝 색은 팔레트 `OreCopperVein` (240, 85, 20)·`OreCopperTip` (255, 140, 60)이다(W2-30) | T08 |
+| `70_ore_templates.luau` | `ServerStorage.Assets.Ores`(이 폴더만 지우고 다시 만든다)에 `Ore_Stone_V1~3`·`Ore_Coal_V1~3`·`Ore_Copper_V1~3` Model 9개를 만든다. `PrimaryPart = Base`, `Base.PivotOffset = (0, -0.1, 0)`(피벗 = 바닥 중심), `Atomic`, 속성은 `OreId`·`Width`·`HalfHeight`·`Variant` 네 개뿐이다. 부품은 돌 5·석탄 6·구리 8(투명 `Base` 포함), 전부 `Anchored`이고 `Base`는 투명·충돌·질의·접촉 끔, `Body`만 충돌, `Base`를 뺀 부품은 `CanQuery = true`다. V2는 V1의 거울상, V3는 V1을 +120° 돌리고 `Facet1`·`Facet2`(구리는 `VeinB`·`VeinC`) 크기를 맞바꾼 것이다. 석탄 `Shine1`만 표 숫자 대신 `Facet1` 윗면 위로 놓았다(레벨 디자인 §3.4). 구리 맥·끝 색은 팔레트 `OreCopperVein` (240, 85, 20)·`OreCopperTip` (255, 100, 30)이다(W2-30, 끝은 W2-50에서 낮췄다) | T08 |
 | `80_tools_pickaxe.luau` | `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01`·`Pickaxe_02` Tool 두 개를 만든다(이 두 개만 지우고 다시 만들고 폴더는 그대로 둔다). 부품 13개는 모두 Block이다: `Handle`은 0.30x2.50x0.30이고 손잡이 감김 부품(`Grip`, `GripRing`·`GripBand`, `Lash1`~`Lash3`)도 Block에 회전 0이다(W2-29, 사각 자루의 모서리가 원통 밖으로 보여서 바꿨다). `WeldConstraint` 12개(`Part0 = Handle`, `Handle`의 자식), `Grip = CFrame.new(0, -0.55, 0)`, 속성 `Tier`·`DisplayName`·`Kind`. 부품은 `Anchored = false`·`Massless`·충돌·접촉·질의 끔이다. `buildPickaxe(tier)`는 `TIERS` 표의 행으로 만들고 3~16단계는 2주 차에 행을 더한다 | T08 |
 
 ## 실행 순서와 방법
@@ -27,9 +28,10 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 1. 숫자 확인: `python -I tools/zone1_layout_check.py` (`모두 통과`). 배치를 바꿨으면 `--lua`로 데이터 파일을 다시 만든다.
 2. Studio(Edit, 플레이 중 금지)에서 **키트마다 한 번씩**: `05_zonedata` → `10_ground` → `20_cliffs` → `30_plaza` → `60_ore_spawns`. 키트끼리 의존은 없다(자기 폴더만 지우고 다시 만든다).
 3. 스트리밍 값(Q18, 아래 코드)을 한 번 쓴다.
-4. `99_validate`로 확인한다(기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`. 광석 템플릿·곡괭이 Tool 폴더가 비어 있으면 그 두 줄이 SKIP으로 나온다).
+4. `99_validate`로 확인한다(기본 실행은 `RESULT PASS 49 / FAIL 0 / WARN 0 / SKIP 0`. 웨이브 2d에 검사 둘이 늘어 47 → 49다. 광석 템플릿·곡괭이 Tool 폴더가 비어 있으면 그 두 줄이 SKIP으로 나온다).
 5. 웨이브 2 T09: `90_lighting`을 맨 먼저 쓰고, `40_landmarks` → `50_props`(종류마다 한 번씩, 아래 'T09 키트')를 돌린 뒤 `99_validate`로 다시 확인한다. T09와 T08이 다 있을 때의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176)이다.
 6. 웨이브 2c(2026-11-14, PM 4차 결정 W2-27~W2-39 가운데 디자인 몫): 팔레트 구리 두 값이 바뀌어(W2-30) `70_ore_templates`·`30_plaza`를, 곡괭이 감김 부품이 Block이 되어(W2-29) `80_tools_pickaxe`를, 소품 자리 규칙 네 가지가 더해져(W2-35) `50_props` 10종류를 다시 돌렸다(아래 'T08 키트'·'T09 키트'). 바뀐 키트는 다시 돌려 해시가 같은 것을 확인했다(소품 10종류는 두 번 더).
+7. 웨이브 2d(2026-11-14, PM 6차 결정 W2-49~W2-51·W2-54 가운데 디자인 몫): 아래 '웨이브 2d' 절. `lib/00_common`(구리 끝 색)과 `30_plaza`(키오스크 투명 벽)와 `99_validate`(검사 둘)가 바뀌어 `70_ore_templates`·`30_plaza`를 다시 돌렸고, UI 쪽은 `build/ui`의 설정 패널 키트만 다시 돌렸다.
 
 **실행 문자열 = `lib/00_common.luau` + `data/zone1_layout.luau` + 키트 파일을 이 순서로 이어 붙인 것**이다(`execute_luau`는 `require`가 안 된다). `99_validate`도 같다. 이어 붙인 전체가 하나의 함수 몸통이라 파일 맨 끝에 `return`을 두지 않고(`99_validate`·키트의 마지막 `return`만), 지역 변수는 200개를 넘기지 않는다. 키트 인자는 전역 `ARGS`(표)로 받는다(`ARGS.csv`, `ARGS.snap`).
 
@@ -77,7 +79,7 @@ workspace.StreamingTargetRadius = 1024
 
 두 키트(`70_ore_templates`, `80_tools_pickaxe`)의 내용은 위 파일 표에 있다. 실행은 두 키트 모두 `lib/00_common.luau` + 키트 파일 하나를 이어 붙여 Edit 모드에서 한 번 돌린다(`data/zone1_layout`은 필요 없다). `ARGS = { snap = true }`면 만들지 않고 snapshot 해시만 돌려준다. 키트는 끝에 자체 점검 줄(이름·속성·피벗·물리 플래그·용접 그래프·최저점·거울/회전 식 대조·`assertContract`·`assertNoExternalAssets`)을 출력하고, `점검 불일치 0건 -> OK`여야 한다. 공용 점검 함수는 광석에 `assertContract(oresRoot, { decorQueryOk = function() return true end })`와 `assertNoExternalAssets(oresRoot, { deny = { "Highlight" } })`를, 곡괭이에는 `assertNoExternalAssets(pickRoot, { allow = { "Tool", "WeldConstraint" } })`만 쓴다(Tool 부품은 `Anchored = false`가 정답이라 `assertContract`를 쓰지 않는다). 곡괭이 자체 점검에는 W2-29 검사가 있다: 부품이 모두 Block이고, 감김 부품 7개(1단계 2 + 2단계 5)는 따로 적은 크기와 같고 `Handle` 기준 회전이 0이다.
 
-결과(2026-11-14, 웨이브 2c 끝): `KIT 70_ore_templates: parts=48 hidden=9`, 최저점 -0.138(기준 -0.20 이상), 실제 윗점 돌 2.276/2.276/2.155·석탄 2.973/2.973/2.802·구리 3.634x3. 재실행 snapshot은 `Ores 689b2e23 (인스턴스 67)`, `Pickaxes 53b632ba (인스턴스 53)`로 한 번 더 돌려도 같다. 웨이브 2a 값(`Ores 6a3d7052`, `Pickaxes f67db04d`)에서 달라진 것은 구리 맥·끝 12부품의 `Color`(W2-30)와 곡괭이 감김 7부품의 `Shape`·`Size`·회전(W2-29)뿐이다(나머지 값은 부품별로 대조해 같았다). `99_validate` 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`이다.
+결과(2026-11-14, 웨이브 2c 끝): `KIT 70_ore_templates: parts=48 hidden=9`, 최저점 -0.138(기준 -0.20 이상), 실제 윗점 돌 2.276/2.276/2.155·석탄 2.973/2.973/2.802·구리 3.634x3. 재실행 snapshot은 `Ores 689b2e23 (인스턴스 67)`, `Pickaxes 53b632ba (인스턴스 53)`로 한 번 더 돌려도 같다. 웨이브 2a 값(`Ores 6a3d7052`, `Pickaxes f67db04d`)에서 달라진 것은 구리 맥·끝 12부품의 `Color`(W2-30)와 곡괭이 감김 7부품의 `Shape`·`Size`·회전(W2-29)뿐이다(나머지 값은 부품별로 대조해 같았다). `99_validate` 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`이다. 웨이브 2d(W2-50)에는 구리 끝 `Tip`의 색 하나만 바뀌어 `Ores f3a8a705 (인스턴스 67)`가 됐고 한 번 더 돌려도 같다(부품별로 대조: 달라진 것은 `Ore_Copper_V1~V3/Tip`의 `Color` (255,140,60) → (255,100,30) 세 개뿐이다).
 
 Studio에 올리는 요령은 위와 같다(`ServerStorage.__Stage_<작업 ID>` 조각 5~9KB, 조각마다 누적 길이·줄바꿈 수·crc32 대조. 조각 코드는 `luau_chunks.py`가 만든다). `execute_luau`는 `return`에 값을 여러 개 적어도 첫 값만 돌려주므로, 서명은 `string.format("%d %d %08x", ...)` 한 문자열로 돌려준다.
 
@@ -128,20 +130,50 @@ Studio에 올리는 요령은 위와 같다(`ServerStorage.__Stage_<작업 ID>` 
 | 바위 문 간판(`Landmarks.RockGate.Sign.Board`, 스폰 쪽 +z 면) | `Text` | 중층 · 석탄이 나와요 | `world.door.mid` | Middle · Coal ahead |
 | 수정 문 간판(`Landmarks.CrystalGate.Sign.Board`, 스폰 쪽 +z 면) | `Text` | 심층 · 구리가 나와요 | `world.door.deep` | Deep · Copper ahead |
 
+## 웨이브 2d: T10 화면 결함 고치기 (2026-11-14)
+
+T10 Play 검수가 찾은 보기 결함 가운데 디자인 몫을 PM 6차 결정(W2-49~W2-51·W2-54)대로 고쳤다. 새로 설계하지 않았다.
+
+| 결함 | 고친 것 | 파일 |
+|---|---|---|
+| D3 구리 끝 큐브가 Play 화면에서 노랑으로 튐(W2-50) | 팔레트 `OreCopperTip` (255, 140, 60) → (255, 100, 30). 재질은 Neon 그대로. `70_ore_templates`만 다시 돌렸고 달라진 것은 `Tip` 3개의 `Color`뿐이다. Edit 화면에서 돌·석탄과 나란히 놓고 가까이(약 10스터드)와 20스터드에서 찍은 캡처로 색상각을 쟀다: 맥 약 22°, 새 끝 약 34°(주황), 옛 끝 약 48~57°(노랑). Play 화면의 `Bloom`은 Edit 캡처에 같게 나오지 않을 수 있어 최종 판정은 Play에서 한다. 노랗게 보이면 맥과 같은 (240, 85, 20)으로 한다 | `lib/00_common` |
+| V1 키오스크 카운터를 점프로 넘어 상인 자리에 설 수 있음(W2-51) | `Booth`(Atomic) 안에 투명 벽 9개: 카운터 8개 위에 같은 자리·방향·두께로 얹은 `Barrier_Wall1~8`(월드 y 3.55~8.15)과 지붕 높이의 `Barrier_Lid`(지름 7.0, 윗면 8.15). 규칙은 절벽 투명 벽과 같다(`BarrierOnly`, `CanCollide`, `CanQuery` 끔). 판매 링·상인·카운터·지붕·가판·포탈 2·SpawnLocation은 그대로다(`Plaza` 전후 대조: 달라진 것 0, 새로 생긴 것 9, `TempPhase1`·SpawnLocation 전후 같음). 새는 곳 계산(`tools/kiosk_leak_check.luau`): 지름 1.0 공(캐릭터의 가장 작은 변)이 바깥에서 상인 자리 안으로 들어갈 칸 0(지름 0.3, 격자 0.1에서도 0). 대조로 벽이 없던 웨이브 2c 모양에서는 안으로 들어가는 칸이 12,000개가 넘고(시작 때 확인), 뚜껑만 빼도 벽만 빼도 12,992칸이 샌다. 자세한 모양과 까닭은 레벨 디자인 §2.3.2 | `30_plaza`, `99_validate`(검사 둘), `tools/kiosk_leak_check` |
+| D4 설정 패널 6줄 가운데 4번째가 잘리고 5·6번째는 스크롤해야 보임(W2-49) | 패널을 폭 420 · 높이 '캔버스 − 16'(최대 413)로 바꿨다. 자세한 수치와 근거는 `ui/README.md`의 '웨이브 2d' | `ui/50_settings`, `ui/90_dump`, `ui/99_validate`, `ui/ui_tree_dump.txt` |
+| D7 곡괭이 축 설명(W2-54) | 레벨 디자인 §4.1·§4.2를 T10 실측에 맞게 고쳤다(머리 위, 긴 날 `ArmB`(-z)가 앞, 짧은 녹슨 날 `ArmF`(+z)가 몸 쪽, 자루는 앞으로 약 28도). 모양·`Grip`은 그대로 | `docs/zone1-level-design.md` |
+
+결과(2026-11-14, 웨이브 2d 끝)
+
+- `99_validate` 기본 실행(`ARGS = {}`): `RESULT PASS 49 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176 그대로, 투명 마커·벽 210 → 219).
+- 해시: 바뀐 것은 Plaza(c2e7e118/123 → 2a9c9570/132)와 Ores(689b2e23/67 → f3a8a705/67)뿐이다. Ground, Cliffs, OreSpawns, TempPhase1, ZoneData.Zone1, Landmarks, Props, Pickaxes, 조명 읽은 값은 그대로다. `30_plaza`와 `70_ore_templates`는 한 번 더 돌려도 같은 해시다.
+- 게임 스크립트 58개는 건드리지 않았다(`ops/tools/sigs_digest_studio.luau` 요약 `count=58 digest=3acb9f19 bytes=4236` 그대로).
+- 서명(`길이 | 줄바꿈 | crc32`, Studio 조각 모듈과 같다): `lib/00_common.luau` 25410 \| 539 \| `6ce3d08b`(구리 끝 값 한 줄만 바뀜), `30_plaza.luau` 20618 \| 339 \| `da3e5744`, `99_validate.luau` 37902 \| 563 \| `58c47ad2`, `tools/kiosk_leak_check.luau` 5868 \| 126 \| `06450211`(Studio 조각 없음). 그대로인 파일: `70_ore_templates.luau` 14545 \| 253 \| `f3c6daa0`, `data/zone1_layout.luau` 4866 \| 135 \| `cace63d5`.
+
 ## 검증과 대조
 
-- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. 웨이브 2c 끝(2026-11-14)의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176)이다.
+- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. 웨이브 2c 끝(2026-11-14)의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176)이고, 웨이브 2d 끝은 `RESULT PASS 49 / FAIL 0 / WARN 0 / SKIP 0`(합계 1,176 그대로)이다. 늘어난 둘은 '키오스크 투명 벽'과 '`BarrierOnly` 위치 규칙'이다.
 - 태그 개수는 Workspace 쪽(`Merchant`·`Portal`·`ZoneArrival`·`ShopStall`·`MapRoot`)을 **Workspace 안에서만**, ZoneData 쪽(`PlayArea` 1·`BandZone` 3·`PlaceZone` 1·`GuideMarker` 4·`Socket` 4)을 **ZoneData.Zone1 안에서만** 센다. 볼륨·마커·소켓 태그는 Workspace 안에 0이다. 다른 작업의 임시 인스턴스가 게임 어딘가에 같은 태그를 달고 있어도 흔들리지 않는다.
 - 예산은 'Zone1 정적 렌더 합계'(Zone1 아래 투명하지 않은 BasePart, 광석 제외) 하나를 목표 1,300(넘으면 `WARN`)과 한도 1,800(넘으면 `FAIL`)로 따로 판정하고, 이 키트(T05) 몫(538)은 `INFO`로 따로 적는다. Highlight 기대 개수는 스위치에서 계산한다(`1 + (BUILD_SHOP_STALL ? 1 : 0)`).
 - 지면 광선 격자 두 가지: `rayGrid`(BootCheck 규칙, Baseplate 포함 → 구멍 0이어야 하지만 지면 구멍은 못 잡는다)와 **'지면 광선 격자(Baseplate 제외)'**(걷는 폴리곤 안 2스터드 격자 점마다 PlayArea 윗면에서 쏴, 대상 = Zone1 아래 태그 `Ground` 파트 + SpawnLocation. 맞은 것이 없으면 지면 구멍). 지금 맵: 점 14,239, 구멍 0, 맞은 곳 Slabs 12,575·Floors 1,399·Sills 216·SpawnLocation 49. `ARGS = { control = true }`면 슬랩 `G2_Lime`을 대상에서 빼는 가상 구멍으로 이 검사를 시험한다(맵은 안 바뀐다. 지금 Baseplate 제외 격자는 2,288점을 잡고, Baseplate를 넣으면 0점으로 가려진다). `rayGrid`와 이 격자(대조 시험의 둘 포함)는 `99_validate` 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓰고, 넘으면 `error("watchdog: rayGrid")`·`error("watchdog: groundGrid")`로 실행이 끝난다.
 - 광석 템플릿·곡괭이 Tool 검사(레벨 디자인 §6.4): `ServerStorage.Assets.Ores`에 `Ore_<Stone|Coal|Copper>_V1~3` 9개(Model, `PrimaryPart = Base`, 속성 `Width`·`HalfHeight`(숫자), Atomic, 스크립트·Sound·Highlight 0), `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01`·`Pickaxe_02`(Tool, `Handle`, BasePart 13, 모두 `Massless`). **폴더가 없거나 비어 있으면 `SKIP`**(T08 전). `ARGS = { oresRoot = <폴더>, pickaxesRoot = <폴더> }`로 다른 폴더를 검사할 수 있다(검사 코드 자체 시험용).
 - `ARGS = { csv = true }`면 OreSpawn 좌표 CSV(`CSV_ORE`)와 구조 지점 CSV(`CSV_RESCUE`)도 돌려준다. 이것을 파일로 저장해 `python -I tools/zone1_layout_check.py --csv`(활성 192), `--rescue`(활성 구조 지점 44)와 0.1 이내로 대조한다(T05 결과: 최대 차이 0.05, 구조 지점은 값이 같다).
-- `ARGS = { snap = true }`면 키트 폴더 6곳의 snapshot 해시만 돌려준다. 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값(웨이브 2c 끝): Ground c22f239e/75, Cliffs 4e487b88/303, Plaza c2e7e118/123, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63. Plaza만 웨이브 1 때(16927221/123)와 다르다: 구리 맥 색이 바뀌어(W2-30) 깊이 안내판의 `IconCopper` 색 하나만 달라졌다(부품별로 대조했다). 이 밖의 폴더 값: Landmarks 7175eb90/78, Props e5205f0a/765, Ores 689b2e23/67, Pickaxes 53b632ba/53.
+- `ARGS = { snap = true }`면 키트 폴더 6곳의 snapshot 해시만 돌려준다. 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값(웨이브 2d 끝): Ground c22f239e/75, Cliffs 4e487b88/303, Plaza 2a9c9570/132, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63. Plaza는 웨이브 2c 값(c2e7e118/123)에서 키오스크 투명 벽 9개만 늘었다(W2-51, 부품별 대조: 달라진 것 0, 새로 생긴 것 9). 그 앞의 웨이브 1 값(16927221/123)은 구리 맥 색이 바뀌어(W2-30) 깊이 안내판 `IconCopper` 색 하나만 달랐다. 이 밖의 폴더 값: Landmarks 7175eb90/78, Props e5205f0a/765, Ores f3a8a705/67(웨이브 2c 값 689b2e23에서 구리 끝 색, W2-50), Pickaxes 53b632ba/53, 조명 읽은 값 9fabc206/26.
 - 미러 파일은 Studio 단계 파일(`Source`)과 글자 하나까지 같다. 로컬 서명: `python -I -c "import sys,zlib;b=open(sys.argv[1],'rb').read();print(len(b),b.count(10),format(zlib.crc32(b)&0xffffffff,'08x'))" <파일>`.
+
+## 남은 일 (보류 목록, 2~3주 차 다듬기에서 고른다)
+
+PM 4차 결정 W2-39가 정한 보류 목록이다. T10·T18 화면을 본 뒤 고른다.
+
+- 간판 글자가 판 너비의 절반쯤이다(영어 길이에 맞춘 판 크기).
+- 수정 문 간판은 판과 보가 둘 다 어두워 글자만 뜬다.
+- 횃불 불꽃이 작은 크림색 막대로 보인다.
+- 첨탑 앞 광장 원판이 옅은 판 하나로 밋밋하다.
+- 돌 광석 색이 절벽·바위 문과 비슷한 계열이다.
+- 바위 문 간판의 뒷면(중층 쪽에서 본 면)이 글자 없는 주황 판이다(T10 D7, 웨이브 2d에 보류로 정했다. 문은 문으로 읽힌다. 뒷면에 글자를 붙일지 2~3주 차에 정한다).
+- (고침) 설정 패널 맨 아래 줄이 잘려 보이는 것은 웨이브 2d에 고쳤다(W2-49, 위 '웨이브 2d').
 
 ## 규칙 요약
 
-- 월드 부품은 전부 `Anchored`, `CanTouch = false`. 충돌이 있으면 `CanQuery = true` + 태그 `Ground`/`Cliff`/`Structure`. 길·흙 원판·장식은 충돌·질의·태그 없음.
+- 월드 부품은 전부 `Anchored`, `CanTouch = false`. 충돌이 있으면 `CanQuery = true` + 태그 `Ground`/`Cliff`/`Structure`. 길·흙 원판·장식은 충돌·질의·태그 없음. 서 있을 수 없는 투명 벽은 `CanCollide = true` + `CanQuery = false` + 태그 `BarrierOnly` 하나만이고, 자리는 `Cliffs.Barriers`(울타리 뒤 2)와 `Plaza.Kiosk.Booth`(키오스크 9)뿐이다.
 - 볼륨·마커·소켓·구조 지점은 `Workspace`가 아니라 `ServerStorage.ZoneData.Zone1`(투명, 충돌·질의·접촉 끔, `Locked`).
 - 스크립트·Sound·MeshPart·Union·Texture 0. NPC 2명의 얼굴 Decal(`rbxasset://textures/face.png`)과 Highlight만 예외.
 - 키트는 자기 폴더만 지우고 다시 만든다. `Workspace.Zone1`은 공유 폴더라 속성 `Zone = 1`과 태그 `MapRoot`만 붙인다.
