@@ -2,12 +2,12 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | v0.2 (2026-11-10, 웨이브 1 T05 반영). v0.1은 2026-11-09 |
+| 버전 | v0.2.2 (2026-11-14, 웨이브 2 T08 반영). v0.2.1은 2026-11-10(웨이브 1 마무리), v0.2는 2026-11-10(웨이브 1 T05), v0.1은 2026-11-09 |
 | 작성 | 디자인팀 · 레벨 디자이너 |
 | 읽는 사람 | PM(검수), 디자인팀(빌드 스크립트 작성), 개발팀(광석 서비스·상인·곡괭이 연결), UI/UX 디자이너 |
 | 단계 | 1주 차 프로토타입 → 게이트 '15분 테스트'(5명 중 이탈 0) |
 | 기준 문서 | 기획안 v0.3 (`docs/SimpleMinerTycoon_기획안.md`), 바인딩 계획 `docs/plans/phase1-plan.md`(2장 충돌 해소표, 3장 규칙, 4장 계약, 6.4. **이름·계약은 계획이 이긴다**), 결정 기록 (`docs/GAME_DESIGN.md`), UI/UX 스펙 (`departments/design/docs/ui-ux-spec.md`), 제안서 `docs/proposals/2026-11-09-zone1-ideas.md`(값의 출처로만), 시뮬레이터 `sim/balance.py` |
-| 상태 | 웨이브 1 T05가 존 1 기본 키트(지면·절벽·광장·포탈 2 자리표시·광석 스폰 192·ZoneData)를 Studio에 만들었다. 랜드마크·소품·조명은 T09, 광석 템플릿·곡괭이는 T08이 이어서 만든다 |
+| 상태 | 웨이브 1 T05가 존 1 기본 키트(지면·절벽·광장·포탈 2 자리표시·광석 스폰 192·ZoneData)를 Studio에 만들었다. 웨이브 2 T08이 광석 템플릿 9개와 곡괭이 Tool 2개를 만들었다(키트 `70_ore_templates`·`80_tools_pickaxe`, `99_validate`의 템플릿·Tool 검사 PASS). 랜드마크·소품·조명은 T09가 만든다 |
 | 숫자 검증 | `departments/design/build/tools/zone1_layout_check.py`가 패치 26개(활성 24 + 예비 2)·활성 노드 192개와 예비 16개의 좌표, 구역별 평균 거리, 간격, 5명 수급, 구조 지점 44개를 다시 계산하고 통과 여부를 출력한다. Studio에서는 `99_validate`가 같은 숫자를 대조한다(§6.4) |
 
 이 문서만 보고 1주 차 존 1 맵을 키트별 Luau 빌드 스크립트로 만들 수 있게 썼다. 가격·HP·무게·간격 같은 게임 숫자의 원본은 기획안과 `Config`이고, 이 문서는 **어디에 무엇을 어떤 모양과 색으로 놓는가**를 정한다. 어트리뷰트와 태그 이름은 **계약**(§2.8, §3.3)으로 고정하되, 개발팀이 바꾸자고 하면 같이 고친다. v0.2(2026-11-10)는 웨이브 1 T05가 이 문서를 계획(2장·3장 규칙 4·5·4.2·4.7·6.4) 기준으로 고친 판이다. 문서와 계획이 다르면 계획이 이긴다.
@@ -655,15 +655,15 @@ DepthBands = {
 
 ```
 Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
- ├ Base      Part 투명(Transparency 1), 충돌 X.  피벗 = 바닥 중심 (모델의 바닥이 y 0)
+ ├ Base      Part 투명(Transparency 1), 충돌·질의·접촉 X.  Base.PivotOffset = (0, -0.1, 0) → 피벗 = 바닥 중심 (모델의 바닥이 y 0)
  ├ Body      Part 큰 덩어리. 충돌 O (플레이어가 걸리지만 미끄러진다)
- ├ Facet1, Facet2, Chip, ...   장식 블록 (충돌 X, CastShadow = false)
- └ 어트리뷰트: OreId, Width, HalfHeight, Variant
+ ├ Facet1, Facet2, Chip, ...   장식 블록 (충돌 X, 질의 O, CastShadow = false)
+ └ 어트리뷰트: OreId, Width, HalfHeight, Variant (이 네 개뿐. 태그·스크립트·Sound·Highlight 없음)
 ```
 
-- 모든 부품 `Anchored`, `CanTouch = false`, `Base`를 뺀 부품은 `CanQuery = true`(마우스·클릭 대상). 재질 `SmoothPlastic`(구리 맥·끝만 `Neon`, 석탄 반짝이 판만 `Metal`).
+- 모든 부품 `Anchored`, `CanTouch = false`, `Base`를 뺀 부품은 `CanQuery = true`(마우스·클릭 대상). `Base`는 투명이고 `CanCollide`·`CanQuery`·`CanTouch`가 모두 false다. `Body`만 `CanCollide = true`다(W2-04). 재질 `SmoothPlastic`(구리 맥·끝만 `Neon`, 석탄 반짝이 판만 `Metal`).
 - 크기·위치는 **로컬 좌표**: 피벗(바닥 중심)이 원점, y는 위. 회전은 (x, y, z) 오일러 각(도), 적용 순서 `CFrame.Angles(rx, ry, rz)`.
-- **변형 V2 / V3 규칙**(결정적): V2 = V1의 모든 부품 x를 뒤집고(`x → -x`) y·z 회전의 부호를 반전한 거울상. V3 = V1을 y축으로 +120° 돌리고 Facet1과 Facet2의 크기를 서로 바꾼 것. 같은 모양 반복을 줄이는 값싼 방법이다.
+- **변형 V2 / V3 규칙**(결정적): V2 = V1의 모든 부품 x를 뒤집고(`x → -x`) y·z 회전의 부호를 반전한 거울상. V3 = V1을 y축으로 +120° 돌리고 Facet1과 Facet2의 크기를 서로 바꾼 것(구리는 `Facet1`이 하나뿐이라 `VeinB`와 `VeinC`의 크기를 서로 바꾼다). `Base`는 돌리지 않는다(피벗의 방향이 그대로여야 서버가 피벗을 스폰 CFrame에 맞출 때 V3의 120°가 남는다). 같은 모양 반복을 줄이는 값싼 방법이다.
 
 **돌 (Stone, 일반)** — 높이 2.1, 폭 2.8, `Width = 2.8`, `HalfHeight = 1.05`. 부품 5(투명 `Base` 포함)
 
@@ -683,10 +683,11 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 | Body | 2.8×1.9×2.6 | (0, 1.0, 0) | (-5, 35, 7) | `OreCoal` (58,58,76) | SmoothPlastic | O |
 | Facet1 | 1.9×1.6×1.8 | (-0.5, 1.75, 0.2) | (12, -20, -15) | `OreCoalLight` (78,78,100) | | X |
 | Facet2 | 1.6×1.4×1.5 | (0.8, 1.25, -0.6) | (-8, 55, 20) | `OreCoalDark` (38,38,52) | | X |
-| Shine1 | 0.55×0.10×0.95 | Facet1 윗면 (-0.5, 2.52, 0.2) | Facet1과 같음 | `OreCoalShine` (150,160,190) | Metal | X |
-| Shine2 | 0.40×0.10×0.55 | Body 앞면 (0.9, 1.7, 0.9) | (-5, 35, 7) 기준 살짝 | `OreCoalShine` | Metal | X |
+| Shine1 | 0.55×0.10×0.95 | Facet1 윗면 위: Facet1 기준 (0, 높이/2 + 0.02, 0) | Facet1과 같음 | `OreCoalShine` (150,160,190) | Metal | X |
+| Shine2 | 0.40×0.10×0.55 | Body 앞면 (0.9, 1.7, 0.9) | Body와 같음 (-5, 35, 7) | `OreCoalShine` | Metal | X |
 
 - 반짝이 판(Shine)은 번쩍이는 면 하나로 '석탄 결'을 읽게 한다. **발광 없음**(고급은 빛나지 않는다).
+- `Shine1`의 처음 숫자 위치 (-0.5, 2.52, 0.2)는 `Facet1`의 기울기(12°, -20°, -15°)를 계산하지 않은 값이라 판이 `Facet1` 안에 통째로 묻혔다(웨이브 2 T08 계산: V1·V2에서 판 꼭짓점 8개가 모두 `Facet1` 안쪽). 그래서 **`Facet1` 윗면 위**(`Facet1` 로컬 `(0, 높이/2 + 0.02, 0)`, 회전은 `Facet1`과 같음)로 옮겼다. 판 윗면이 `Facet1` 윗면보다 0.07 솟는다(1.2절 '0.04 이내 겹침 금지'를 지킨다). V3는 `Facet1`이 작아지므로 판이 그 윗면을 따라간다. `Shine2`는 표 숫자 그대로이고 회전은 `Body`와 같다(처음 표의 '기준 살짝'은 `Body` 회전 그대로로 읽었다. 판 중심이 `Body` 앞면 위에 놓이고 앞으로 0.28 솟는다).
 
 **구리 (Copper, 희귀)** — 높이 3.6, 폭 3.4, `Width = 3.4`, `HalfHeight = 1.8`. 부품 8. **글로우는 Neon 부품만**(PointLight·SurfaceLight 금지).
 
@@ -694,7 +695,7 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 |---|---|---|---|---|---|---|
 | Base | 2.6×0.2×2.6 | (0, 0.1, 0) | 0 | — | | X |
 | Body | 3.2×1.8×3.0 | (0, 1.0, 0) | (4, 15, -6) | `OreCopperRock` (96,78,88) | SmoothPlastic | O |
-| Facet | 2.0×1.4×1.9 | (-0.6, 1.9, 0.3) | (-8, 40, 12) | `OreCopperRockLight` (118,96,108) | | X |
+| Facet1 | 2.0×1.4×1.9 | (-0.6, 1.9, 0.3) | (-8, 40, 12) | `OreCopperRockLight` (118,96,108) | | X |
 | VeinA | 0.7×2.0×0.7 | (0.4, 2.3, 0.3) | (18, 30, -22) | `OreCopperVein` (255,150,64) | **Neon** | X |
 | VeinB | 0.6×1.6×0.6 | (-1.0, 2.2, -0.6) | (-22, -15, 28) | `OreCopperVein` | **Neon** | X |
 | VeinC | 0.55×1.3×0.55 | (1.2, 1.7, -0.7) | (15, 60, 40) | `OreCopperVein` | **Neon** | X |
@@ -703,6 +704,19 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 
 - 글로우가 읽히려면 Bloom이 필요하다(§5.2). 저사양에서 Bloom이 꺼지면 Neon 면의 밝은 주황이 그대로 '희귀'를 알려 준다.
 - 희귀 노드는 `Highlight`·파티클 없이 정적이다. 리스폰할 때 한 번만 반짝인다(§3.5).
+- 구리 표의 `Facet`은 계획 4.2의 이름 `Facet1`로 적는다(V1~V3 모두 같은 이름).
+
+**실측 최저점·윗점**(웨이브 2 T08, 2026-11-14, Studio에서 `70_ore_templates` 자체 점검이 부품 꼭짓점으로 계산, 피벗 기준 y)
+
+회전한 덩어리가 바닥에 살짝 묻히는 것은 설계다(W2-04). 기준은 **'모든 부품 최저점 ≥ -0.20'**(`Base` 바닥 = 0)이고, `HalfHeight`는 위 표 값(1.05 / 1.3 / 1.8) 그대로 둔다.
+
+| 템플릿 | 최저점(부품) | 실제 윗점 V1 / V2 / V3 | `HalfHeight` x 2 |
+|---|---|---|---|
+| 돌 | -0.124 (`Body`) | 2.276 / 2.276 / 2.155 | 2.10 |
+| 석탄 | -0.138 (`Body`) | 2.973 / 2.973 / 2.802 | 2.60 |
+| 구리 | -0.134 (`Body`) | 3.634 / 3.634 / 3.634 | 3.60 |
+
+`HalfHeight` 기준으로 놓는 HP 바는 실제 꼭대기와 0.03~0.37 어긋난다(꼭대기 위 1스터드 이상이라 괜찮다).
 
 **디브리·먼지 색**
 
@@ -781,23 +795,23 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 
 ### 4.1 공통 규칙
 
-- **손 크기 = 참고 샘플 × 0.5** (`HAND_SCALE = 0.5`, 한 상수). 참고: `ServerStorage.ArtReference.PickaxeSamples.Sample1_BlockPickaxe`(14부품, 자루 5.0, 머리 폭 5.24). 샘플은 진열용이라 손에 드는 크기의 약 2배다(GAME_DESIGN). 샘플 숫자는 부록 E에 기록해 두었다(ArtReference가 Studio 재시작 직후 한때 비어 보였다).
+- **손 크기 = 참고 샘플 × 0.5** (`HAND_SCALE = 0.5`, 한 상수). 참고: `ServerStorage.ArtReference.PickaxeSamples.Sample1_BlockPickaxe`(BasePart 16개: 곡괭이 14 + 진열대 `Pedestal`·`PedestalTop` 2, Studio 실측 2026-11-14. 자루 5.0, 머리 폭 5.24). 샘플은 진열용이라 손에 드는 크기의 약 2배다(GAME_DESIGN). 샘플 숫자는 부록 E에 기록해 두었다(ArtReference가 Studio 재시작 직후 한때 비어 보였다).
 - **축**: 자루가 **세로(+y가 머리 쪽)**, 머리의 두 날이 **앞뒤(±z, +z가 앞)**, 두께가 x. Roblox R15는 오른손 그립에서 기본 `Tool.Grip`일 때 `Handle`의 +y가 위, +z가 앞이라 이 방향이면 팔을 들어 쥔 모습에서 곡괭이가 곧게 서고 날이 앞뒤로 향한다(RightGripAttachment 방향에서 계산한 값이므로 **플레이에서 눈으로 확인**한다).
 - **쥐는 자리**: 손이 자루 중심에서 0.55 아래(손잡이 Grip 중앙)를 쥐도록 `Tool.Grip = CFrame.new(0, -0.55, 0)`에서 시작한다. 부호가 반대면(머리를 쥐게 되면) 뒤집는다. 약간 앞으로 기울이고 싶으면 x축 ±12° 이내.
-- **원통 규칙**: `Cylinder` 부품은 `Size = (축 길이, 지름, 지름)`로 주고 `CFrame.Angles(0, 0, math.rad(90))`로 세운다(`build/reference/pickaxe_samples.luau`의 `UPRIGHT`와 같다). 아래 표의 '지름 × 길이'는 세운 뒤의 모습이다.
-- **Tool 속성**: `Name = "Pickaxe_T<두 자리 단계>"`, `RequiresHandle = true`, `CanBeDropped = false`, `ManualActivationOnly = true`(기본 클릭이 채굴을 일으키지 않게), `ToolTip = 단계 이름`. 속성 `Tier`(number), `DisplayName`(string), `Kind = "Pickaxe"`. 모든 부품은 `Handle`에 **`Weld`**(`Part0 = Handle`, `Part1 = 부품`, `C0 = Handle.CFrame:Inverse() * 부품.CFrame`)로 붙인다.
+- **원통 규칙**: `Cylinder` 부품은 `Size = (축 길이, 지름, 지름)`로 주고 `CFrame.Angles(0, 0, math.rad(90))`로 세운다(`build/reference/pickaxe_samples.luau`의 `UPRIGHT`와 같다). 아래 표의 '지름 × 길이'는 세운 뒤의 모습이다. **`Handle`만 예외다: `Block` 0.30 × 2.50 × 0.30으로 만든다(W2-01).** `Cylinder`의 축은 로컬 x라서 `Tool.Grip`(`Handle` 로컬 좌표)이 자루를 따라가지 않고 손에서 자루가 옆으로 눕는다. `Block`이면 자루가 로컬 +y라서 `Grip = CFrame.new(0, -0.55, 0)`이 자루 위에 놓인다. 나머지 원통 부품(`Grip`·링·`Lash`)은 그대로 `Cylinder`다.
+- **Tool 속성**: `Name = "Pickaxe_<두 자리 단계>"`(예: `Pickaxe_01`), `RequiresHandle = true`, `CanBeDropped = false`, `ManualActivationOnly = true`(기본 클릭이 채굴을 일으키지 않게), `ToolTip = 단계 이름`. 속성 `Tier`(number), `DisplayName`(string), `Kind = "Pickaxe"`. 모든 부품은 `Handle`에 **`WeldConstraint`**(`Part0 = Handle`, `Part1 = 부품`, 이름 `Weld_<부품 이름>`, `Handle`의 자식)로 붙인다. `WeldConstraint`에는 C0·C1이 없으므로 **부품 CFrame을 모두 놓은 뒤에 만든다**(W2-06). Edit에서는 물리가 돌지 않아 움직여 보지 않고, 용접 그래프(12개, `Part0 = Handle`, 고립 부품 0)와 `Handle` 기준 상대 CFrame 숫자로 점검한다(`80_tools_pickaxe` 자체 점검).
 - **부품 속성**: `Anchored = false`(Tool은 손에 붙는다. 월드의 '전부 Anchored' 규칙의 유일한 예외), `Massless = true`, `CanCollide/CanQuery/CanTouch = false`, `CastShadow = false`.
-- **보관**: `ReplicatedStorage.Assets.Pickaxes.Pickaxe_01`, `_02`(계획 2장. 이 절의 옛 이름 `Pickaxe_T01`·`_T02`와 `ServerStorage.Assets.Tools`는 T08이 §4를 고칠 때 맞춘다). 개발이 복제해 Backpack에 넣는다. UI 상점 카드의 `ViewportFrame`에도 같은 모델을 복제해 쓴다(UI 스펙 §3.5) — 그래서 모든 부품 이름이 고정이고 Weld만으로 이어져 있다.
+- **보관**: `ReplicatedStorage.Assets.Pickaxes.Pickaxe_01`, `_02`(계획 2장·4.7). 개발이 복제해 Backpack에 넣는다. UI 상점 카드의 `ViewportFrame`에도 같은 모델을 복제해 쓴다(UI 스펙 §3.5) — 그래서 모든 부품 이름이 고정이고 `WeldConstraint`만으로 이어져 있다.
 - **스윙**: 팔 애니메이션(툴 슬래시)은 개발이 스윙 간격마다 재생한다. 곡괭이 모델에는 애니메이션이 없다.
 
-### 4.2 1단계 낡은 곡괭이 (`Pickaxe_T01`) — 13부품
+### 4.2 1단계 낡은 곡괭이 (`Pickaxe_01`) — 13부품
 
 샘플 1을 0.5배로 줄이고, **낡은 느낌**(녹, 한쪽 날 끝이 부러짐, 고리 하나 빠짐, 자루·머리 색이 바램)을 더했다. 두께는 모바일 가독성을 위해 샘플 ×0.5보다 약 30% 굵게 했다.
 좌표는 ToolSpace(원점 = Handle 중심, x 두께, **y 자루 방향 위**, z 앞).
 
 | # | 부품 | 모양 | 크기 | 위치 (x, y, z) | 회전 x° | 색 | 재질 |
 |---|---|---|---|---|---|---|---|
-| 1 | **Handle** | Cylinder | 지름 0.30 × 길이 2.50 | (0, 0, 0) | 0 | (148,100,60) 바랜 나무 | Wood |
+| 1 | **Handle** | Block (W2-01) | 0.30 × 2.50 × 0.30 | (0, 0, 0) | 0 | (148,100,60) 바랜 나무 | Wood |
 | 2 | Grip | Cylinder | 지름 0.38 × 0.65 | (0, -0.78, 0) | 0 | (74,52,38) 닳은 가죽 | Fabric |
 | 3 | GripRing | Cylinder | 지름 0.42 × 0.06 | (0, -0.46, 0) | 0 | (46,34,26) | SmoothPlastic |
 | 4 | Pommel | Block | 0.40 × 0.15 × 0.40 | (0, -1.28, 0) | 0 | (46,34,26) | SmoothPlastic |
@@ -812,15 +826,15 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 | 13 | RustPatch | Block | 0.36 × 0.10 × 0.34 | (0, 1.24, +0.30) | +6 | (196,120,76) | Metal |
 
 - 앞쪽 날(+z)은 `ArmF3`에서 끝나 **부러졌고**(샘플의 4번째 마디가 없고 끝이 녹슨 주황), 뒤쪽 날(-z)은 4마디로 온전하다. 머리 폭 z -1.31 ~ +1.10, 자루 y ±1.25.
-- 샘플 대비 변경 요약: `Handle` 5.0×0.45 → 2.5×0.30, `Grip` 1.3×0.55 → 0.65×0.38, 팔 4마디 → 앞 3 + 뒤 4, `GripRingLow`·`GripRingHigh` 2개 → 1개, 색은 철회색에서 바랜 갈색·녹.
+- 샘플 대비 변경 요약: `Handle` 5.0×0.45(Cylinder) → 0.30×2.50×0.30(Block, W2-01), `Grip` 1.3×0.55 → 0.65×0.38, 팔 4마디 → 앞 3 + 뒤 4, `GripRingLow`·`GripRingHigh` 2개 → 1개, 색은 철회색에서 바랜 갈색·녹.
 
-### 4.3 2단계 돌 곡괭이 (`Pickaxe_T02`) — 13부품
+### 4.3 2단계 돌 곡괭이 (`Pickaxe_02`) — 13부품
 
 **돌 광석과 같은 팔레트의 각진 큰 돌 머리**를 밧줄로 자루에 묶은 모양. 1단계보다 머리가 굵고 단순한 덩어리(날 마디가 2개)라서 한눈에 '돌 곡괭이'로 읽힌다.
 
 | # | 부품 | 모양 | 크기 | 위치 (x, y, z) | 회전 x° | 색 | 재질 |
 |---|---|---|---|---|---|---|---|
-| 1 | **Handle** | Cylinder | 지름 0.30 × 길이 2.50 | (0, 0, 0) | 0 | (178,128,74) 밝은 나무 | Wood |
+| 1 | **Handle** | Block (W2-01) | 0.30 × 2.50 × 0.30 | (0, 0, 0) | 0 | (178,128,74) 밝은 나무 | Wood |
 | 2 | Grip | Cylinder | 지름 0.38 × 0.70 | (0, -0.80, 0) | 0 | (205,170,110) 밧줄 감김 | Fabric |
 | 3 | GripBand | Cylinder | 지름 0.42 × 0.07 | (0, -0.44, 0) | 0 | (120,86,56) | SmoothPlastic |
 | 4 | Pommel | Block | 0.42 × 0.16 × 0.42 | (0, -1.29, 0) | 0 | (110,100,92) | SmoothPlastic |
@@ -1068,7 +1082,7 @@ departments/design/build/
 | 기존 오브젝트 | SpawnLocation 위치 (0, 0.5, 0)·크기 (12,1,12) 불변 |
 | 재실행 | 키트를 두 번 실행해도 `snapshot` 해시가 같고 남의 폴더 해시는 변하지 않는다 |
 | 템플릿 | `ServerStorage.Assets.Ores`에 `Ore_Stone_V1~3`·`Ore_Coal_V1~3`·`Ore_Copper_V1~3` 9개(Model), 각 `PrimaryPart = Base`, `Width`·`HalfHeight`(숫자) 있음, Atomic, 스크립트·Sound·Highlight 0 (T08 뒤. 폴더가 없거나 비어 있으면 SKIP). `99_validate`에 들어 있다 |
-| Tool | `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01/02`(Tool), `Handle`, BasePart 13, 모든 부품 `Massless` (T08 뒤. 폴더가 없거나 비어 있으면 SKIP). `99_validate`에 들어 있다 |
+| Tool | `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01/02`(Tool), `Handle`, BasePart 13, 모든 부품 `Massless` (T08 뒤. 폴더가 없거나 비어 있으면 SKIP). `99_validate`에 들어 있다. `WeldConstraint` 12·물리 플래그·상대 CFrame은 `80_tools_pickaxe`의 자체 점검이 본다 |
 
 ---
 
@@ -1138,7 +1152,7 @@ departments/design/build/
 | `World_MerchantTag` 이름표, 영수증 머리 위 +4 (§5.6) | 상인 NPC 키 5.8 → 머리 높이 6.3. 지붕(7.3) 위로 UI가 뜬다. `AlwaysOnTop = true`이어야 지붕에 안 가린다 |
 | 월드 툰 외곽선 `Highlight` 전제 (§3) | **정적 월드에는 쓰지 않는다**(§5.1). NPC 2명만. PM 확인 필요 |
 | 상점은 HUD 버튼으로 어디서나 (§5.7, §12-4) | 임시 가판은 **장식과 진입점**(선택). 기능에 의존하지 않는다 |
-| 3D 아이콘 모델(곡괭이 2종, 가방 3종, 코인) 누가? (§12-9) | **곡괭이 2종은 이 문서(§4)로 해결**: UI는 `Pickaxe_T01/T02`를 `ViewportFrame`에 복제하면 된다. 가방 3종·코인은 이 스펙 범위 밖(디자인팀 후속 작업 필요) |
+| 3D 아이콘 모델(곡괭이 2종, 가방 3종, 코인) 누가? (§12-9) | **곡괭이 2종은 이 문서(§4)로 해결**: UI는 `Pickaxe_01/02`를 `ViewportFrame`에 복제하면 된다. 가방 3종·코인은 이 스펙 범위 밖(디자인팀 후속 작업 필요) |
 
 ### 8.2 GAME_DESIGN·기획안과 연결
 
@@ -1560,7 +1574,7 @@ end
 
 ArtReference는 Studio를 다시 열었을 때 한때 비어 보였다(이후 다시 보임). 아래 값과 `departments/design/build/reference/pickaxe_samples.luau`, `style_mixed_scene.luau`(다시 실행하면 ArtReference를 재생성)로 이 문서의 샘플 의존 숫자를 복원할 수 있다.
 
-**Sample1_BlockPickaxe** (진열용 2배 크기, 14부품, 자루 5.0 · 머리 폭 5.24). 위치는 Handle 기준(x 자루 방향, y 날 방향). Handle·Grip·GripRing은 `Cylinder`(`UPRIGHT`로 세움).
+**Sample1_BlockPickaxe** (진열용 2배 크기, 곡괭이 14부품 + 진열대 2 = BasePart 16개(Studio 실측 2026-11-14), 자루 5.0 · 머리 폭 5.24). 위치는 Handle 기준(x 자루 방향, y 날 방향). Handle·Grip·GripRing은 `Cylinder`(`UPRIGHT`로 세움).
 
 | 부품 | 모양 | 크기 | 위치(x, y) | 회전 z° | 색 | 재질 |
 |---|---|---|---|---|---|---|
@@ -1586,6 +1600,7 @@ ArtReference는 Studio를 다시 열었을 때 한때 비어 보였다(이후 �
 | 2026-11-09 | v0.1 | 초안 작성(디자인팀 레벨 디자이너). 존 1 지도, 구역 거리, 광석 수급·계약, 노드 모델, 곡괭이 1·2단계, 팔레트·조명, 성능 예산, 빌드 스크립트 구성, 검증 도구 |
 | 2026-11-10 | v0.2 | 웨이브 1 T05가 계획(2장·3장 규칙 4·5, 4.2, 4.7, 6.4) 기준으로 고침. 노드 208 → 192(입구 96 → 80, 패치 26 → 24 + 예비 2), 3.1절을 제안서 §5의 5명 표로, 서버 인원 8 → 5(`Config.Server.maxPlayers`), 집 부지·캠프 슬롯 수는 미정. 이름 정리: `MineNode` → `OreNode`, `ZoneId` → `Zone`, `Middle` → `Mid`, 옛 `OreNodes` 폴더 → `Workspace.Nodes`(서버가 만듦), `NodeId` 숫자(`SpawnKey`는 Studio만), `ZoneBounds` → ZoneData `PlayArea`. 옛 `SellZone`·`ShopZone`·`Triggers`·`Markers`·`Sockets`를 `Workspace`에서 빼고 ZoneData(`PlayArea`·`Bands`·`Places`·`Markers`·`Sockets`·`Rescue`)로 옮김(AC-14는 'Socket에 `Phase2Action`, `Workspace`에는 0건'으로 뒤집음). 충돌·질의는 3장 규칙 5로(길·흙 원판은 충돌 없는 장식, 문턱 윗면 0.56). 예산(§6.1)·스트리밍·`Persistent` 모델·SpawnLocation 담당(`30_plaza`)·깊이 칩 85/173·'가챠' → '랜덤 상자'·`MineHit` 4필드 + `NodeBroken`(`oneShot`)·`Config.Merchant.SellRange` → `Config.Play.Sell.rangeStuds`·의사코드(`Config.DepthBands`, 숫자 `NodeId`)·디브리 물리 플래그(PR-12)·부록 D 인원 계산(5명)을 고침. 포탈 2에 쇠사슬 반쪽·디오라마·안개 판·간판 문구(`StringKey`), 구조 지점 44개, `05_zonedata`·`99_validate`·CEO 답 스위치·공용 점검 함수, 절벽 오목 꼭짓점 규칙 추가 |
 | 2026-11-10 | v0.2.1 | 웨이브 1 마무리(PM 결정 W1-50~58, 규칙 9). `99_validate`: 태그 개수를 Workspace 안/ZoneData 안으로 나눠 셈, 예산을 목표 1,300(WARN)·한도 1,800(FAIL)로 나누고 이 키트 몫은 INFO, Highlight 기대 개수를 스위치에서 계산, 지면 광선 격자(Baseplate 제외)와 대조 시험 추가, 광석 템플릿·곡괭이 Tool 검사 추가(폴더가 없거나 비어 있으면 SKIP), 출력에 WARN·SKIP 추가. 공용 점검 함수: root가 nil이면 SKIP, 태그 면제를 `Merchant` 태그 Model·이름이 `Keeper`인 Model로 좁힘, 외부 에셋 속성(`TextureId` 등) 검사, 반복 상한(watchdog). `30_plaza`의 SpawnLocation 면 종류(`TopSurface`·`BottomSurface`) 두 줄 삭제. 맵은 바꾸지 않았다(snapshot 해시 6곳이 웨이브 1 검수 때와 같다) |
+| 2026-11-14 | v0.2.2 | 웨이브 2 T08(PM 결정 W2-01·W2-04~W2-06·W2-12). 광석 템플릿 9개와 곡괭이 Tool 2개를 Studio에 만들고 이 문서를 맞췄다. §3.4: `Base`는 투명이고 충돌·질의·접촉 끔, `Body`만 충돌, 최저점 기준 ≥ -0.20과 실측 윗점 표(W2-04), 구리 `Facet` → `Facet1`, V3 규칙에 구리 `VeinB`·`VeinC` 크기 맞바꿈과 `Base` 회전 없음, 석탄 `Shine1`을 `Facet1` 윗면 위로(표 숫자 위치는 판이 `Facet1` 안에 묻혔다), `Shine2` 회전을 `Body`와 같게. §4: `Handle`을 `Block` 0.30×2.50×0.30으로(W2-01), 이름 `Pickaxe_T0N` → `Pickaxe_0N`, `Weld` → `WeldConstraint`(부품 CFrame을 다 놓은 뒤 만든다, W2-06), 보관 경로 문장 정리, 샘플 부품 수 14 → BasePart 16개(곡괭이 14 + 진열대 2). §6.4 Tool 행·§8.1 아이콘 이름·부록 E 샘플 부품 수. '가챠'는 v0.2에서 이미 '랜덤 상자'로 고쳐져 있어 바꿀 곳이 없었다 |
 
 **근거**
 

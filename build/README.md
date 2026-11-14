@@ -16,7 +16,9 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 | `99_validate.luau` | 개수·예산(목표 1,300 경고·한도 1,800 실패)·계약·태그·구조 지점·지면 광선 격자(Baseplate 제외)·스트리밍 검사와, T08 뒤에 쓰는 광석 템플릿 9·곡괭이 Tool 2 검사(폴더가 없거나 비어 있으면 SKIP). 출력만 한다. 격자 반복은 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓴다(W1-89) | T05 |
 | `tools/zone1_layout_check.py` | 패치·노드·구조 지점 계산과 검증(파이썬 표준 라이브러리만) | T05 |
 | `reference/*.luau` | 아트 레퍼런스(ArtReference) 빌드 | 기존 |
-| `40_landmarks`, `50_props`, `90_lighting` | 랜드마크·소품·조명 | T09 |
+| `40_landmarks.luau` | 랜드마크 66부품(바위 문·수정 문·수정 첨탑과 앞 원형 광장·큰 참나무, 모델 5개, 문 간판 2). `Workspace.Zone1.Landmarks`만 지우고 다시 만든다 | T09 |
+| `50_props.luau` | 소품 182개·572부품(`Workspace.Zone1.Props`의 종류별 하위 폴더 10개). 종류마다 한 번씩 부르고(`ARGS.kind`), 그 하위 폴더만 지우고 다시 만든다 | T09 |
+| `90_lighting.luau` | `Lighting` 속성과 자식(레벨 디자인 §5.2 표 26개 값)과 `ColorCorrection` 하나. `Lighting.Technology`는 읽지도 쓰지도 않는다 | T09 |
 | `70_ore_templates`, `80_tools_pickaxe` | 광석 템플릿·곡괭이 Tool | T08 |
 
 ## 실행 순서와 방법
@@ -25,6 +27,7 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 2. Studio(Edit, 플레이 중 금지)에서 **키트마다 한 번씩**: `05_zonedata` → `10_ground` → `20_cliffs` → `30_plaza` → `60_ore_spawns`. 키트끼리 의존은 없다(자기 폴더만 지우고 다시 만든다).
 3. 스트리밍 값(Q18, 아래 코드)을 한 번 쓴다.
 4. `99_validate`로 확인한다(`RESULT PASS 45 / FAIL 0 / WARN 0 / SKIP 2`. SKIP 2는 T08 전이라 광석 템플릿·곡괭이 Tool 폴더가 비어 있어서다).
+5. 웨이브 2 T09: `90_lighting`을 맨 먼저 쓰고, `40_landmarks` → `50_props`(종류마다 한 번씩, 아래 'T09 키트')를 돌린 뒤 `99_validate`로 다시 확인한다. T09와 T08이 다 있을 때의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176)이다.
 
 **실행 문자열 = `lib/00_common.luau` + `data/zone1_layout.luau` + 키트 파일을 이 순서로 이어 붙인 것**이다(`execute_luau`는 `require`가 안 된다). `99_validate`도 같다. 이어 붙인 전체가 하나의 함수 몸통이라 파일 맨 끝에 `return`을 두지 않고(`99_validate`·키트의 마지막 `return`만), 지역 변수는 200개를 넘기지 않는다. 키트 인자는 전역 `ARGS`(표)로 받는다(`ARGS.csv`, `ARGS.snap`).
 
@@ -66,6 +69,19 @@ workspace.StreamingTargetRadius = 1024
 
 `99_validate`는 기대 개수를 스위치에서 계산한다. 복원(false) 경로는 T05가 한 번 시험했다(10_ground 74, 05_zonedata 59, OreSpawn 208, 그때의 `99_validate` 43/0 통과, 되돌린 뒤 snapshot이 처음과 같음). 웨이브 1 마무리에서 보강한 검사(지면 격자·예산 판정·템플릿 검사)로는 복원 경로를 다시 돌리지 않았다(Studio 맵을 바꾸지 않는 결정).
 
+## T09 키트: 랜드마크·소품·조명 (웨이브 2)
+
+위와 같은 방식(lib + data + 키트를 이어 붙여 `ServerStorage.__Stage_T09` 조각으로 올려 실행기로 돌린다)으로 돌린다. 모두 자기 폴더(`Landmarks`, `Props`의 종류별 하위 폴더, `Lighting`의 자기 자식)만 지우고 다시 만들고, 다시 돌려도 같은 결과다(해시는 아래). 표·규칙·그림자를 켜는 부품 표는 `../docs/zone1-level-design-t09.md`에 있다.
+
+| 키트 | 실행 | 만드는 것 | 재실행 해시 |
+|---|---|---|---|
+| `90_lighting` | lib + 이 파일(data 필요 없음). 이 작업에서 가장 먼저 돌린다 | §5.2 표 26개 값을 쓰고 `pcall`로 다시 읽어 대조한다. `ColorCorrection`은 이름을 고정해 하나만 둔다. `LightingStyle`·`PrioritizeLightingQuality`는 읽어서 출력만 한다(`Soft`·`true`, W2-11) | 읽은 값 해시 `9fabc206` |
+| `40_landmarks` | lib + data + 이 파일 | `Landmarks` 모델 5개 66부품(바위 문 16, 수정 문 21, 수정 첨탑 15 + 앞 광장 2, 큰 참나무 12), 문 기둥 몸통 12개만 충돌(`Structure`), 그림자 22, Neon 9 | snapshot `7175eb90` / 78 |
+| `50_props` | lib + data + 이 파일 + `ARGS = { kind = "Trees" }` 같은 종류 이름, 종류마다 한 번 | 소품 182개 572부품: `Trees` 30·`Pines` 20·`Bushes` 24·`Grass` 30·`Flowers` 30·`Rocks` 20·`Carts` 2·`Crates` 6·`Crystals` 10·`CliffPines` 10. `ARGS = { kind = "verify" }`는 Props 전체를 점검만 하고, `dry = true`는 자리만 계산한다 | Props 전체 snapshot `52017f26` / 765 |
+
+- 소품은 종류마다 `Random.new(1501 + 순번)`(순번 0부터)이고, 자리를 정하는 우선순위(수레·상자 → 수정 → 절벽 소나무 → 나무 → 소나무 → 바위 → 덤불 → 풀 → 꽃)에서 앞선 종류의 자리를 같은 호출 안에서 다시 계산해 피한다. 그래서 Studio에 있는 다른 종류 폴더와 무관하게, 어떤 순서로 돌려도 같은 결과다.
+- 이 키트들은 Studio 런타임 스크립트가 아니다(`Random.new`는 소품 자리용). 내 Studio 경로(`Landmarks`, `Props`, `Lighting`)에 스크립트는 0개다.
+
 ## 공용 점검 함수 (T08·T09·Z5b가 재사용)
 
 키트 앞에 `lib/00_common.luau`를 이어 붙이면 쓸 수 있다. **점검할 루트(폴더)가 `nil`이면 그 검사는 SKIP한다**: `snapshot` → `nil, 0`, `assertNoExternalAssets`·`assertContract` → `{}, 0, "SKIP"`(세 번째 값이 `"SKIP"`이면 건너뛴 것이고, 정상이면 `nil`), `rayGrid` → `nil`. 호출한 쪽이 SKIP으로 적는다.
@@ -95,10 +111,12 @@ workspace.StreamingTargetRadius = 1024
 | | `Progress` (두 줄) | 400 코인 · 총 Lv 10 / 잠겨 있어요 | `world.portal2.progress` | 400 coins · Total Lv 10 / Locked |
 | 공사 표지 3(`TempPhase1.Fence.Sign1~3.Board`) | `Text` | 펫 캠프 · 곧 열려요 | `world.camp.sign` | Pet Camp · Opening soon |
 | 귀환 제단 표지(`Plaza.ReturnAltar.Sign.Board`) | `Text` | 광장으로 가는 길 · 곧 열려요 | `world.return.sign` | Road to the Plaza · Opening soon |
+| 바위 문 간판(`Landmarks.RockGate.Sign.Board`, 스폰 쪽 +z 면) | `Text` | 중층 · 석탄이 나와요 | `world.door.mid` | Middle · Coal ahead |
+| 수정 문 간판(`Landmarks.CrystalGate.Sign.Board`, 스폰 쪽 +z 면) | `Text` | 심층 · 구리가 나와요 | `world.door.deep` | Deep · Copper ahead |
 
 ## 검증과 대조
 
-- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. 지금(T08 전) 결과는 `RESULT PASS 45 / FAIL 0 / WARN 0 / SKIP 2`다.
+- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. T08·T09 전 결과는 `RESULT PASS 45 / FAIL 0 / WARN 0 / SKIP 2`였고, T09(랜드마크·소품)를 더하고 T08 템플릿이 있을 때의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`이다.
 - 태그 개수는 Workspace 쪽(`Merchant`·`Portal`·`ZoneArrival`·`ShopStall`·`MapRoot`)을 **Workspace 안에서만**, ZoneData 쪽(`PlayArea` 1·`BandZone` 3·`PlaceZone` 1·`GuideMarker` 4·`Socket` 4)을 **ZoneData.Zone1 안에서만** 센다. 볼륨·마커·소켓 태그는 Workspace 안에 0이다. 다른 작업의 임시 인스턴스가 게임 어딘가에 같은 태그를 달고 있어도 흔들리지 않는다.
 - 예산은 'Zone1 정적 렌더 합계'(Zone1 아래 투명하지 않은 BasePart, 광석 제외) 하나를 목표 1,300(넘으면 `WARN`)과 한도 1,800(넘으면 `FAIL`)로 따로 판정하고, 이 키트(T05) 몫(538)은 `INFO`로 따로 적는다. Highlight 기대 개수는 스위치에서 계산한다(`1 + (BUILD_SHOP_STALL ? 1 : 0)`).
 - 지면 광선 격자 두 가지: `rayGrid`(BootCheck 규칙, Baseplate 포함 → 구멍 0이어야 하지만 지면 구멍은 못 잡는다)와 **'지면 광선 격자(Baseplate 제외)'**(걷는 폴리곤 안 2스터드 격자 점마다 PlayArea 윗면에서 쏴, 대상 = Zone1 아래 태그 `Ground` 파트 + SpawnLocation. 맞은 것이 없으면 지면 구멍). 지금 맵: 점 14,239, 구멍 0, 맞은 곳 Slabs 12,575·Floors 1,399·Sills 216·SpawnLocation 49. `ARGS = { control = true }`면 슬랩 `G2_Lime`을 대상에서 빼는 가상 구멍으로 이 검사를 시험한다(맵은 안 바뀐다. 지금 Baseplate 제외 격자는 2,288점을 잡고, Baseplate를 넣으면 0점으로 가려진다). `rayGrid`와 이 격자(대조 시험의 둘 포함)는 `99_validate` 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓰고, 넘으면 `error("watchdog: rayGrid")`·`error("watchdog: groundGrid")`로 실행이 끝난다.
