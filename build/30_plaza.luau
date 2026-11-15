@@ -14,12 +14,21 @@
 -- 간판 글자는 한국어이고 TextLabel 속성 StringKey 에 키를 단다(world.<간판>.<줄>, Q28). NPC 2명에만 Highlight 가 있다.
 -- 충돌: 바닥(Ground), 존 문 기둥·타워 몸통·포탈 2 받침/기둥/면(Structure), 키오스크 Base·Counter(태그 없음, 면제). 나머지는 충돌·질의 없는 장식.
 --   키오스크 투명 벽 9(Booth 안 Barrier_Wall1~8 + Barrier_Lid, 태그 BarrierOnly 하나만, CanCollide true, CanQuery false, 투명 1. 아래 Plaza.Kiosk 절).
+--     웨이브 3(W3-51): 벽 윗면을 8.15 -> 13.2 로 올려 벽 위와 지붕 위에 올라서지 못하게 했다. 뚜껑은 그대로(윗면 8.15).
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 Edit 모드에서 실행.
+-- 웨이브 3(W3-01): 다른 작업이 Plaza·TempPhase1·SpawnLocation 을 읽는 동안 폴더가 없는 순간이 생기지 않게, 새 폴더를 DataModel 밖에서 다 만든 뒤
+--   옛 폴더를 지우고 새 폴더를 붙이는 일을 양보 없이 한 번에 한다(아래 '바꿔 끼우기'). lib 의 rebuild() 는 옛 폴더를 바로 지우므로 이 키트는 쓰지 않는다.
 
 kitBegin("30_plaza", 180)
 local zone1 = zone1Root()
-local plaza = rebuild(zone1, "Plaza", "30_plaza")
-local temp = rebuild(zone1, "TempPhase1", "30_plaza")
+local function freshFolder(name)
+	local f = Instance.new("Folder")
+	f.Name = name
+	f:SetAttribute("BuildKit", "30_plaza")
+	return f
+end
+local plaza = freshFolder("Plaza")
+local temp = freshFolder("TempPhase1")
 local ATOMIC, PERSIST = Enum.ModelStreamingMode.Atomic, Enum.ModelStreamingMode.Persistent
 local GROUND = { collide = true, tag = "Ground" }
 local STRUCT = { collide = true, tag = "Structure" }
@@ -128,19 +137,24 @@ for i, k in ipairs({ 1, 3, 5 }) do
 	local th = rad(k * 45)
 	D(booth, "CoinStack" .. i, 0.9, 0.5, rel(bFr, 3.14 * math.cos(th), 3.15, 3.14 * math.sin(th)), "Gold", { material = Enum.Material.Metal })
 end
--- 투명 벽(W2-51): 점프(7.2)로 카운터(윗면 3.6)를 넘어 상인 자리 안에 서는 것을 막는다. 카운터 8개 위에 같은 자리·방향·두께(0.9 x 2.7)로 얹은 벽 8 + 지붕 높이의 뚜껑 1.
---   벽은 월드 y 3.55(카운터 윗면보다 0.05 아래라 카운터와 겹친다)에서 8.15(뚜껑 윗면, 가장 낮은 지붕 널 Roof1 윗면과 같다)까지다. 바깥 면이 카운터 바깥 면과 같아서
+-- 투명 벽(W2-51, 높이는 W2-56·W3-51): 점프(7.2)로 카운터(윗면 3.6)를 넘어 상인 자리 안에 서는 것과 지붕 위에 올라서는 것을 막는다.
+--   카운터 8개 위에 같은 자리·방향·두께(0.9 x 2.7)로 얹은 벽 8 + 지붕 높이의 뚜껑 1.
+--   벽은 월드 y 3.55(카운터 윗면보다 0.05 아래라 카운터와 겹친다)에서 WALL_TOP 13.2까지다. 바깥 면이 카운터 바깥 면과 같아서
 --   걸을 수 있는 자리(길·판매 링·Base 가장자리)는 줄지 않는다. 뚜껑은 지름 7.0(반지름 3.5)이라 벽 자리(바깥 면 3.59) 안에 있고 속 빈 팔각(안쪽 변 2.69)을 덮는다.
---   상인 머리 위(월드 7.0)는 뚜껑 아래(7.85)이고, 뚜껑 위(지붕 위)에 서는 것은 막지 않는다. 규칙은 절벽 투명 벽과 같다(BarrierOnly 하나만, CanCollide, CanQuery 끔, 투명 1).
+--   벽 윗면 식(W3-51): 벽 윗면 >= 가까운 설 수 있는 가장 높은 면 + 점프 실측 8.8(발이 오르는 높이) + 2. Base 윗면 1.2만 보면 12.0이지만,
+--   가까운 Gate/Tower_Base·PillarW_Base 윗면 2.3(중심 (14, -26)·(-14, -26), 키오스크 중심에서 가장자리까지 약 13.5)까지 보면 2.3 + 8.8 + 2 = 13.1이라 13.2로 한다.
+--   뚜껑은 그대로다: 윗면 LID_TOP 8.15 = 가장 낮은 지붕 널 Roof1 윗면, 상인 머리 위(월드 7.0)는 뚜껑 아래(7.85). 벽이 8.15 위로 더 올라가 있어 뚜껑 위에도 서지 못한다.
+--   규칙은 절벽 투명 벽과 같다(BarrierOnly 하나만, CanCollide, CanQuery 끔, 투명 1).
 --   Booth(Atomic) 안에 둔다: 벽이 카운터와 함께 스트리밍으로 들어오고 나가서 '카운터만 있고 벽이 없는' 순간이 없다(Kiosk 폴더에 따로 두면 부품마다 따로 스트리밍된다).
-local WALL_BOTTOM, WALL_TOP = 3.55, 8.15 -- 월드 y
+local WALL_BOTTOM, WALL_TOP = 3.55, 13.2 -- 월드 y
+local LID_TOP = 8.15 -- 월드 y. 뚜껑 윗면(= Roof1 윗면). 벽 윗면과 따로 둔다
 local function barrierOpts() return { collide = true, query = false, tag = "BarrierOnly", trans = 1, hidden = true } end
 for k = 0, 7 do
 	local th = rad(k * 45)
 	P(booth, "Barrier_Wall" .. (k + 1), V(0.9, WALL_TOP - WALL_BOTTOM, 2.7),
 		rel(bFr, 3.14 * math.cos(th), (WALL_BOTTOM + WALL_TOP) / 2 - 0.7, 3.14 * math.sin(th), 0, -k * 45, 0), "White", barrierOpts())
 end
-D(booth, "Barrier_Lid", 7.0, 0.3, rel(bFr, 0, WALL_TOP - 0.15 - 0.7, 0), "White", barrierOpts())
+D(booth, "Barrier_Lid", 7.0, 0.3, rel(bFr, 0, LID_TOP - 0.15 - 0.7, 0), "White", barrierOpts())
 -- 상인 NPC: 키오스크 가운데, 북쪽(-z)을 본다. PrimaryPart = Torso(피벗 = Torso 중심). 서버·클라이언트는 위치를 GetPivot() 으로만 읽는다
 buildNpc(kiosk, "Merchant", at(0, 1.2, -38), { shirt = "Red", hat = "hat", hatColor = "Gold", mustache = true, stream = PERSIST, tag = "Merchant", attrs = { Zone = ZONE.Id, Role = "Sell" } })
 task.wait()
@@ -190,7 +204,6 @@ local altarSign = P(altar, "Sign", V(7.2, 1.6, 0.3), rel(aFr, 0, 0.8, -7.7), "Wo
 signGui(altarSign, Enum.NormalId.Front, "Board", 40, {
 	{ name = "Text", text = "광장으로 가는 길 · 곧 열려요", key = "world.return.sign", y0 = 0.05, y1 = 0.95, size = 22 },
 })
-plaza.Parent = zone1
 task.wait()
 
 -- ===== TempPhase1.Stall: 임시 상점 가판 (정면 +x 로컬 프레임을 180도 돌려 키오스크 쪽(-x)을 보게 한다) =====
@@ -304,8 +317,12 @@ if BUILD_CONSTRUCTION_FENCE then
 	fenceCount = #fence:GetChildren()
 	fence.WorldPivot = at(42, 0.4, -14)
 end
-temp.Parent = zone1
-task.wait()
+-- ===== 바꿔 끼우기(W3-01): 여기부터 SpawnLocation 손질까지 양보하지 않는다. 같은 이름의 옛 폴더를 지우고 새 폴더를 붙인다 =====
+for _, f in ipairs({ plaza, temp }) do
+	local old = zone1:FindFirstChild(f.Name)
+	if old then old:Destroy() end
+	f.Parent = zone1
+end
 
 -- ===== SpawnLocation: 위치·크기는 그대로, 색 Gold, 태그 ZoneArrival, 속성 Zone = 1, 기본 Decal 삭제 (그 밖의 속성은 건드리지 않는다: 면 종류(TopSurface 등) 포함, 계획 3장) =====
 local sp = workspace:FindFirstChild("SpawnLocation")

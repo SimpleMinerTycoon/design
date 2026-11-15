@@ -5,7 +5,8 @@
 --   지면 광선 격자(BootCheck 규칙 + Baseplate 제외)·공용 점검 함수, 그리고 T08 뒤에 쓰이는 광석 템플릿 9개·곡괭이 Tool 2개(폴더가 없거나 비어 있으면 SKIP).
 -- 출력: 줄마다 PASS / FAIL / WARN(목표 초과 같은 경고. FAIL 로 세지 않는다) / SKIP(점검할 폴더가 아직 없다) / INFO, 마지막 줄 RESULT PASS n / FAIL m / WARN w / SKIP s.
 -- ARGS.csv = true: OreSpawn 좌표 CSV 와 구조 지점 CSV 도 돌려준다(도구 zone1_layout_check.py --csv / --rescue 와 0.1 이내 대조).
--- ARGS.snap = true: 키트별 snapshot 해시만 돌려준다(재실행 같은 결과, 남의 폴더 변경 0 확인용).
+-- ARGS.snap = true: 폴더별 snapshot 해시만 돌려준다(재실행 같은 결과, 남의 폴더 변경 0 확인용). Ground·Cliffs·Plaza·OreSpawns·TempPhase1·ZoneData.Zone1·Secrets·Landmarks·Props·Ores·Pickaxes·SpawnLocation(웨이브 3에 뒤 다섯을 더했다).
+-- 웨이브 3(W3-51, Z5b): 키오스크 벽 윗면 13.2(식은 키오스크 행), 숨은 상자 검사 네 행(13절. Secrets 폴더가 없으면 SKIP), 외부 에셋 검사에 Attachment 허용(PromptAttachment).
 -- ARGS.control = true: 지면 광선 격자의 대조 시험(가상 구멍, 맵은 바꾸지 않는다)도 같이 돌린다.
 -- ARGS.oresRoot / ARGS.pickaxesRoot = Instance: 템플릿·Tool 검사의 폴더를 바꾼다(검사 코드 자체 시험용. 기본 ServerStorage.Assets.Ores / ReplicatedStorage.Assets.Pickaxes).
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 실행. 반복에는 실제 시간 상한(watchdog)을 둔다(계획 8장 (9)).
@@ -54,7 +55,10 @@ local bp = workspace:FindFirstChild("Baseplate")
 
 if ARGS.snap then
 	local out = {}
-	for _, e in ipairs({ { "Ground", ground }, { "Cliffs", cliffs }, { "Plaza", plaza }, { "OreSpawns", spawnsF }, { "TempPhase1", temp }, { "ZoneData.Zone1", zdz } }) do
+	local assetsS, repA = ServerStorage:FindFirstChild("Assets"), game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+	for _, e in ipairs({ { "Ground", ground }, { "Cliffs", cliffs }, { "Plaza", plaza }, { "OreSpawns", spawnsF }, { "TempPhase1", temp }, { "ZoneData.Zone1", zdz },
+		{ "Secrets", zone1:FindFirstChild("Secrets") }, { "Landmarks", zone1:FindFirstChild("Landmarks") }, { "Props", zone1:FindFirstChild("Props") },
+		{ "Ores", assetsS and assetsS:FindFirstChild("Ores") }, { "Pickaxes", repA and repA:FindFirstChild("Pickaxes") }, { "SpawnLocation", sp } }) do
 		local h, n = snapshot(e[2])
 		out[#out + 1] = string.format("%s=%s/%d", e[1], tostring(h), n)
 	end
@@ -184,13 +188,16 @@ end
 local fenceModel = temp:FindFirstChild("Fence")
 local barriers = cliffs:FindFirstChild("Barriers")
 check("공사 울타리·표지·투명 벽 (BUILD_CONSTRUCTION_FENCE)", (fenceModel ~= nil) == BUILD_CONSTRUCTION_FENCE and (barriers ~= nil) == BUILD_CONSTRUCTION_FENCE, string.format("Fence %s, Barriers %s", tostring(fenceModel ~= nil), tostring(barriers ~= nil)))
--- 키오스크 투명 벽(W2-51)과 BarrierOnly 위치 규칙. 벽은 Booth(Atomic) 안의 Barrier_Wall1~8(카운터 위에 같은 자리·방향·폭 0.9·길이 2.7) + Barrier_Lid(지름 7.0 원판).
+-- 키오스크 투명 벽(W2-51, 높이 W2-56·W3-51)과 BarrierOnly 위치 규칙. 벽은 Booth(Atomic) 안의 Barrier_Wall1~8(카운터 위에 같은 자리·방향·폭 0.9·길이 2.7) + Barrier_Lid(지름 7.0 원판).
+--   벽 윗면(W3-51): 13.2. 식: 벽 윗면 >= S + 8.8(점프 실측, 발이 오르는 높이) + 2. S = 키오스크 중심에서 수평 16 안(부품 경계 상자까지 거리)에 있고 지면(장터 바닥 윗면 0.7)에서 점프로 바로 올라설 수 있는(윗면 <= 0.7 + 8.8)
+--   충돌 윗면의 최고 높이다(Booth 안 Base·카운터·Barrier 는 뺀다. 지금은 Gate/Tower_Base·PillarW_Base 윗면 2.3). 뚜껑 윗면은 8.15(= Roof1 윗면)이고 벽 윗면 - 4 이하다.
 --   규칙 값은 절벽 투명 벽과 같다: BarrierOnly 하나만, Anchored, CanCollide, CanQuery·CanTouch·CastShadow 끔, 투명 1. 투명 1이라 렌더 합계(아래 6)에는 안 들어가고 '투명 마커·벽' 수에 센다.
 do
 	local kioskF = plaza:FindFirstChild("Kiosk")
 	local boothM = kioskF and kioskF:FindFirstChild("Booth")
 	local kbad, nBar, nWall = {}, 0, 0
-	local minOv, maxOv, tops, lidTxt = math.huge, -math.huge, {}, "뚜껑 없음"
+	local minOv, maxOv, tops, lidTxt, standTxt = math.huge, -math.huge, {}, "뚜껑 없음", "설 수 있는 면 계산 없음"
+	local JUMP_RISE, WALL_MARGIN, NEAR_R, FLOOR_TOP = 8.8, 2, 16, 0.7 -- 점프 실측, 여유, 가까운 반경, 장터 바닥 윗면
 	local function ruleOk(d)
 		local tags = CollectionService:GetTags(d)
 		return d.Anchored and d.CanCollide and not d.CanQuery and not d.CanTouch and not d.CastShadow and d.Transparency == 1 and #tags == 1 and tags[1] == "BarrierOnly"
@@ -229,8 +236,32 @@ do
 			for _, t in ipairs(tops) do
 				if math.abs(t - wallTop) > 1e-3 then kbad[#kbad + 1] = "벽 윗면이 같지 않음" break end
 			end
-			if not axisUp or math.abs(lidTop - wallTop) > 1e-3 or math.abs(lid.Position.X - base.Position.X) > 1e-3 or math.abs(lid.Position.Z - base.Position.Z) > 1e-3 then
-				kbad[#kbad + 1] = "뚜껑이 세워지지 않았거나 윗면·가운데가 벽과 다름"
+			local roof1 = boothM:FindFirstChild("Roof1")
+			local roofTop = roof1 and (roof1.Position.Y + roof1.Size.Y / 2) or math.huge
+			if not axisUp or math.abs(lidTop - roofTop) > 1e-3 or math.abs(lidTop - 8.15) > 1e-3 or lidTop > wallTop - 4 + 1e-3 or math.abs(lid.Position.X - base.Position.X) > 1e-3 or math.abs(lid.Position.Z - base.Position.Z) > 1e-3 then
+				kbad[#kbad + 1] = string.format("뚜껑이 세워지지 않았거나 윗면 %.2f 가 Roof1 윗면 %.2f(= 8.15)와 다르거나 벽 윗면 - 4 보다 높거나 가운데가 Base 와 다름", lidTop, roofTop)
+			end
+			-- 벽 높이 식(W3-51): 벽 윗면 >= S + JUMP_RISE + WALL_MARGIN
+			do
+				local cx, cz = base.Position.X, base.Position.Z
+				local sTop, sName = -math.huge, "없음"
+				for _, d in ipairs(zone1:GetDescendants()) do
+					if d:IsA("BasePart") and d.CanCollide and not CollectionService:HasTag(d, "BarrierOnly") and not d:IsDescendantOf(boothM) then
+						local c = d.CFrame
+						local ex, ey, ez = d.Size.X / 2, d.Size.Y / 2, d.Size.Z / 2
+						local hx = math.abs(c.RightVector.X) * ex + math.abs(c.UpVector.X) * ey + math.abs(c.LookVector.X) * ez
+						local hy = math.abs(c.RightVector.Y) * ex + math.abs(c.UpVector.Y) * ey + math.abs(c.LookVector.Y) * ez
+						local hz = math.abs(c.RightVector.Z) * ex + math.abs(c.UpVector.Z) * ey + math.abs(c.LookVector.Z) * ez
+						local ddx, ddz = math.max(math.abs(c.X - cx) - hx, 0), math.max(math.abs(c.Z - cz) - hz, 0)
+						local topY = c.Y + hy
+						if math.sqrt(ddx * ddx + ddz * ddz) <= NEAR_R and topY <= FLOOR_TOP + JUMP_RISE and topY > sTop then
+							sTop, sName = topY, (d.Parent and d.Parent.Name or "?") .. "/" .. d.Name
+						end
+					end
+				end
+				local need = sTop + JUMP_RISE + WALL_MARGIN
+				if wallTop + 1e-6 < need then kbad[#kbad + 1] = string.format("벽 윗면 %.2f < 설 수 있는 가까운 최고 면 %.2f + %.1f + %d = %.2f", wallTop, sTop, JUMP_RISE, WALL_MARGIN, need) end
+				standTxt = string.format("벽 윗면 %.2f >= 설 수 있는 가까운 최고 면 %.2f(%s) + %.1f + %d = %.2f", wallTop, sTop, sName, JUMP_RISE, WALL_MARGIN, need)
 			end
 			if rLid > 3.14 + 0.45 or rLid < 2.69 / math.cos(math.rad(22.5)) then kbad[#kbad + 1] = string.format("뚜껑 반지름 %.2f (벽 바깥 면 3.59 이하, 속 빈 팔각 바깥 꼭짓점 2.91 이상이어야 한다)", rLid) end
 			if headTop >= lid.Position.Y - lid.Size.X / 2 then kbad[#kbad + 1] = string.format("상인 머리 %.2f 가 뚜껑 아래 %.2f 이상", headTop, lid.Position.Y - lid.Size.X / 2) end
@@ -238,8 +269,8 @@ do
 		end
 		if minOv < 0.04 or maxOv > 0.1 then kbad[#kbad + 1] = string.format("벽과 카운터 겹침 %.2f~%.2f (0.04~0.1이어야 틈이 없다)", minOv, maxOv) end
 	end
-	check("키오스크 투명 벽: Booth 안 Barrier_ 9개(벽 8 + 뚜껑 1), 규칙 값(BarrierOnly 하나만·Anchored·CanCollide·CanQuery/CanTouch/CastShadow 끔·투명 1), 카운터 위 같은 자리·방향, 뚜껑이 벽 안쪽을 덮음",
-		boothM ~= nil and nBar == 9 and nWall == 8 and #kbad == 0, string.format("Barrier_ %d (벽 %d), 벽 아래가 카운터 윗면보다 %.2f~%.2f 아래, %s%s", nBar, nWall, minOv, maxOv, lidTxt, #kbad > 0 and (" 위반: " .. table.concat(kbad, "; ")) or ""))
+	check("키오스크 투명 벽: Booth 안 Barrier_ 9개(벽 8 + 뚜껑 1), 규칙 값(BarrierOnly 하나만·Anchored·CanCollide·CanQuery/CanTouch/CastShadow 끔·투명 1), 카운터 위 같은 자리·방향, 뚜껑이 벽 안쪽을 덮음, 뚜껑 윗면 = Roof1 윗면 8.15 <= 벽 윗면 - 4, 벽 윗면 >= 가까운 설 수 있는 최고 면 + 8.8 + 2(W3-51)",
+		boothM ~= nil and nBar == 9 and nWall == 8 and #kbad == 0, string.format("Barrier_ %d (벽 %d), 벽 아래가 카운터 윗면보다 %.2f~%.2f 아래, %s, %s%s", nBar, nWall, minOv, maxOv, lidTxt, standTxt, #kbad > 0 and (" 위반: " .. table.concat(kbad, "; ")) or ""))
 	local nTagged, nBadLoc = 0, 0
 	for _, inst in ipairs(CollectionService:GetTagged("BarrierOnly")) do
 		if inst:IsDescendantOf(workspace) then
@@ -261,7 +292,7 @@ local bpBad = assertContract(bp)
 check("계약(Anchored, 충돌 파트 CanQuery true + Ground/Cliff/Structure 태그, BarrierOnly 하나만, 장식 CanQuery false) Zone1", #contractBad == 0, string.format("검사 %d 파트, 위반 %d %s", nParts, #contractBad, contractBad[1] or ""))
 check("계약 ZoneData.Zone1 (전부 충돌·질의·접촉 끔)", #zdBad == 0, zdBad[1] or "")
 check("계약 SpawnLocation·Baseplate (Anchored, CanQuery)", sp ~= nil and bp ~= nil and #spBad == 0 and #bpBad == 0, (spBad[1] or "") .. (bpBad[1] or ""))
-local extBad, extN = assertNoExternalAssets(zone1)
+local extBad, extN = assertNoExternalAssets(zone1, { allow = { "Attachment" } }) -- Z5b 상자의 PromptAttachment 만 허용(개수·이름은 13절 ②가 본다)
 local extBadZd, extNZd = assertNoExternalAssets(zdz)
 check("무료 모델·외부 에셋(허용 클래스 밖, 속성 TextureId·Texture·Image·MeshId·SoundId 의 rbxassetid)·MeshPart·Union·Texture·Sound·Script 0 (SB-EV-04)", #extBad == 0 and #extBadZd == 0,
 	string.format("검사 %d + %d 인스턴스, 위반 %d %s", extN, extNZd, #extBad + #extBadZd, extBad[1] or extBadZd[1] or ""))
@@ -535,6 +566,223 @@ do
 			end
 		end
 		check("곡괭이 Tool 2개: Pickaxe_01·02 (Tool), Handle, 부품 13, 모든 부품 Massless", #badP == 0, string.format("Tool %d/2 %s", foundP, table.concat(badP, "; ", 1, math.min(#badP, 3))))
+	end
+end
+
+-- 13) 숨은 상자 키트(Z5b, 웨이브 3, 레벨 디자인 부록 zone1-level-design-z5.md). Workspace.Zone1.Secrets 가 없으면 네 행 모두 SKIP(45_secrets 전).
+--     기존 '계약'(5)·'외부 에셋'(5)·'정적 렌더'(6)·'이름 중복'(11) 행은 Secrets 를 자동으로 포함한다. 구조 지점 지면 광선(9)은 상자·턱이 구조 지점을 덮지 않는지 같이 본다.
+do
+	local TITLE1 = "숨은 상자(Z5b) ①: 상자 4개의 이름·태그 Cache·속성 CacheId(= 이름)·PrimaryPart Chest·Atomic·GetPivot = Chest 중심, Lid Model 1개(피벗 = 뒤쪽 경첩, -105도로 열면 앞쪽이 올라감), Glint1·2(Neon 0.6, 뚜껑 중심 + (0,3,0)·(0.5,3.8,0)), Deco 번호 연속, PromptAttachment(Chest 아래, 뚜껑 중심 + 1.5)"
+	local TITLE2 = "숨은 상자(Z5b) ②: ProximityPrompt·스크립트·Sound 0, Attachment 는 PromptAttachment 4개뿐, 장식 부품(상자·Glint·Deco·바위)은 Anchored·충돌·질의·접촉·그림자 끔·태그 없음·투명 0, 부품 45~55, 바위 폴더 4개(각 1~2개)"
+	local TITLE3 = "숨은 상자(Z5b) ③: 상자 4개의 노드(예비 포함 208) 수평 거리 >= 8·길 중심선(LAYOUT.Road) 수평 거리 >= 12, 상자·디딤돌 중심 3차원 반경 3 안에 T09 소품·랜드마크 파트 0(첨탑 앞 광장 Outer·Inner 제외)"
+	local TITLE4 = "숨은 상자(Z5b) ④: NorthEastLedge 턱 윗면 5.0·상자 바닥 = 턱 윗면·디딤돌 4개(이름이 Step 으로 시작)·윗면 높이 사슬(지면 0.4 → Step1 → … → Step4 → 턱) 한 칸 3 이하·태그 Ground 하나·CanCollide·CanQuery·Anchored"
+	local secretsF = zone1:FindFirstChild("Secrets")
+	local CACHE_IDS = { "OakBack", "NorthEastLedge", "MidWestShoulder", "SpireBack" }
+	if not secretsF then
+		for _, t in ipairs({ TITLE1, TITLE2, TITLE3, TITLE4 }) do skipCheck(t, "Workspace.Zone1.Secrets 가 없다(45_secrets 전)") end
+	else
+		local found, nModels = {}, 0
+		for _, m in ipairs(secretsF:GetChildren()) do
+			if m:IsA("Model") then
+				found[m.Name] = m
+				nModels += 1
+			end
+		end
+		local stepsF = secretsF:FindFirstChild("NorthEastLedge_Steps")
+		-- ① 상자 구조
+		local bad1 = {}
+		if nModels ~= 4 then bad1[#bad1 + 1] = "Secrets 바로 아래 Model " .. nModels .. "개(기대 4)" end
+		if countTag("Cache", workspace) ~= 4 then bad1[#bad1 + 1] = "Workspace 안 태그 Cache " .. countTag("Cache", workspace) .. "개(기대 4)" end
+		local openTxt = {}
+		for _, id in ipairs(CACHE_IDS) do
+			local m = found[id]
+			if not m then
+				bad1[#bad1 + 1] = id .. " Model 없음"
+			else
+				local chest, lid = m:FindFirstChild("Chest"), m:FindFirstChild("Lid")
+				if not (CollectionService:HasTag(m, "Cache") and type(m:GetAttribute("CacheId")) == "string" and m:GetAttribute("CacheId") == id) then bad1[#bad1 + 1] = id .. " 태그 Cache·속성 CacheId(문자열, 이름과 같게)" end
+				if m.ModelStreamingMode ~= Enum.ModelStreamingMode.Atomic then bad1[#bad1 + 1] = id .. " Atomic 아님" end
+				if not (chest and chest:IsA("BasePart") and m.PrimaryPart == chest) then
+					bad1[#bad1 + 1] = id .. " PrimaryPart 가 Chest 아님"
+				elseif chest.PivotOffset ~= CFrame.new() or (m:GetPivot().Position - chest.Position).Magnitude > 0.01 then
+					bad1[#bad1 + 1] = id .. " GetPivot 이 Chest 중심이 아님"
+				end
+				local lidN = 0
+				for _, c in ipairs(m:GetChildren()) do
+					if c.Name == "Lid" then lidN += 1 end
+				end
+				if not (lid and lid:IsA("Model") and lidN == 1) then
+					bad1[#bad1 + 1] = id .. " Lid Model 이 1개가 아님"
+				elseif chest and chest:IsA("BasePart") then
+					local lcf = lid:GetBoundingBox()
+					local lc = lcf.Position
+					local pv = lid:GetPivot()
+					local lp = chest.CFrame:PointToObjectSpace(pv.Position)
+					local sameDir = pv.RightVector:Dot(chest.CFrame.RightVector) > 0.9999 and pv.UpVector:Dot(chest.CFrame.UpVector) > 0.9999 and pv.LookVector:Dot(chest.CFrame.LookVector) > 0.9999
+					-- 피벗 = 뒤쪽 경첩 선의 중앙: Chest 로컬에서 x 0, y = 몸통 윗면, z = 몸통 뒷면(앞 = +Z). 방향은 Chest 와 같다
+					if not (math.abs(lp.X) < 0.05 and math.abs(lp.Y - chest.Size.Y / 2) < 0.05 and math.abs(lp.Z + chest.Size.Z / 2) < 0.05 and sameDir) then
+						bad1[#bad1 + 1] = string.format("%s Lid 피벗이 뒤쪽 경첩이 아님(Chest 로컬 %.2f, %.2f, %.2f, 방향 %s)", id, lp.X, lp.Y, lp.Z, tostring(sameDir))
+					end
+					-- 열기: 피벗 X축으로 -105도 돌리면 뚜껑 가운데가 올라가고(앞쪽이 열린다) 뚜껑은 경첩의 앞(+Z)에 있어야 한다
+					local lcLocal = pv:PointToObjectSpace(lc)
+					local c1 = (pv * CFrame.Angles(math.rad(-105), 0, 0)):PointToWorldSpace(lcLocal)
+					if not (lcLocal.Z > 0 and c1.Y > lc.Y + 0.2) then bad1[#bad1 + 1] = id .. " 뚜껑을 -105도 돌려도 앞쪽이 올라가지 않음" end
+					openTxt[#openTxt + 1] = string.format("%.2f", c1.Y - lc.Y)
+					for k, off in ipairs({ V(0, 3.0, 0), V(0.5, 3.8, 0) }) do
+						local g = m:FindFirstChild("Glint" .. k)
+						if not (g and g:IsA("BasePart") and g.Material == Enum.Material.Neon and (g.Size - V(0.6, 0.6, 0.6)).Magnitude < 0.001 and (g.Position - (lc + off)).Magnitude <= 0.05) then
+							bad1[#bad1 + 1] = id .. " Glint" .. k .. "(Neon 0.6, 뚜껑 중심 + " .. tostring(off) .. ")"
+						end
+					end
+					local atts = {}
+					for _, d in ipairs(m:GetDescendants()) do
+						if d:IsA("Attachment") then atts[#atts + 1] = d end
+					end
+					local att = chest:FindFirstChild("PromptAttachment")
+					if not (#atts == 1 and att and att.ClassName == "Attachment" and att.Parent == chest and (att.WorldPosition - (lc + V(0, 1.5, 0))).Magnitude <= 0.05) then
+						bad1[#bad1 + 1] = id .. " PromptAttachment(Chest 아래 1개, 뚜껑 중심 + 1.5, 허용 0.05)"
+					end
+				end
+				local decoNums = {}
+				for _, c in ipairs(m:GetChildren()) do
+					local n = string.match(c.Name, "^Deco(%d+)$")
+					if n then decoNums[#decoNums + 1] = tonumber(n) end
+				end
+				table.sort(decoNums)
+				local seq = #decoNums > 0
+				for i, n in ipairs(decoNums) do
+					if n ~= i then seq = false end
+				end
+				if not seq then bad1[#bad1 + 1] = id .. " Deco 번호가 1부터 연속이 아님" end
+			end
+		end
+		check(TITLE1, #bad1 == 0, string.format("상자 %d, 뚜껑 -105도 열면 가운데가 %s 올라감%s", nModels, table.concat(openTxt, "/"), #bad1 > 0 and (" 위반: " .. table.concat(bad1, "; ", 1, math.min(#bad1, 4))) or ""))
+		-- ② 금지 클래스와 장식 규칙
+		local bad2, nPrompt, nScr, nAtt, nParts = {}, 0, 0, 0, 0
+		for _, d in ipairs(secretsF:GetDescendants()) do
+			if d:IsA("ProximityPrompt") then nPrompt += 1 end
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") then nScr += 1 end
+			if d:IsA("Attachment") then
+				nAtt += 1
+				if not (d.Name == "PromptAttachment" and d.Parent and d.Parent.Name == "Chest") then bad2[#bad2 + 1] = d:GetFullName() .. " : PromptAttachment 가 아닌 Attachment" end
+			end
+			if d:IsA("BasePart") then
+				nParts += 1
+				local tags = CollectionService:GetTags(d)
+				if stepsF and d:IsDescendantOf(stepsF) then
+					if not (d.Anchored and d.CanCollide and d.CanQuery and not d.CanTouch and d.Transparency == 0 and #tags == 1 and tags[1] == "Ground") then bad2[#bad2 + 1] = d:GetFullName() .. " : 턱·디딤돌은 Anchored·CanCollide·CanQuery·태그 Ground 하나만" end
+				elseif not (d.Anchored and not d.CanCollide and not d.CanQuery and not d.CanTouch and not d.CastShadow and d.Transparency == 0 and #tags == 0) then
+					bad2[#bad2 + 1] = d:GetFullName() .. " : 장식은 Anchored·충돌·질의·접촉·그림자 끔·태그 없음·투명 0"
+				end
+			end
+		end
+		local rockN, rockBad = 0, 0
+		for _, id in ipairs(CACHE_IDS) do
+			local rf = secretsF:FindFirstChild(id .. "_Rocks")
+			local n = 0
+			if rf and rf:IsA("Folder") then
+				for _, c in ipairs(rf:GetChildren()) do
+					if c:IsA("BasePart") then n += 1 end
+				end
+			end
+			rockN += n
+			if not (rf and rf:IsA("Folder") and n >= 1 and n <= 2) then rockBad += 1 end
+		end
+		check(TITLE2, nPrompt == 0 and nScr == 0 and nAtt == 4 and #bad2 == 0 and nParts >= 45 and nParts <= 55 and rockBad == 0,
+			string.format("ProximityPrompt %d, 스크립트·Sound %d, Attachment %d, 부품 %d(45~55), 바위 %d(폴더 이상 %d), Zone1 정적 렌더 합계 %d%s", nPrompt, nScr, nAtt, nParts, rockN, rockBad, render, #bad2 > 0 and (" 위반: " .. table.concat(bad2, "; ", 1, math.min(#bad2, 3))) or ""))
+		-- ③ 거리: 노드·길은 수평(XZ), 소품·랜드마크는 3차원(회전한 경계 상자까지. 원기둥은 월드 경계 상자로 근사)
+		local function reach(part, p)
+			local c, sz = part.CFrame, part.Size
+			local sh = part:IsA("Part") and part.Shape or nil
+			if sh == Enum.PartType.Ball then return math.max((p - c.Position).Magnitude - sz.X / 2, 0) end
+			if sh == Enum.PartType.Cylinder then
+				local ax = c.RightVector
+				local h, r = sz.X / 2, math.max(sz.Y, sz.Z) / 2
+				local hx, hy, hz = math.abs(ax.X) * h + r * math.sqrt(math.max(1 - ax.X * ax.X, 0)), math.abs(ax.Y) * h + r * math.sqrt(math.max(1 - ax.Y * ax.Y, 0)), math.abs(ax.Z) * h + r * math.sqrt(math.max(1 - ax.Z * ax.Z, 0))
+				return V(math.max(math.abs(p.X - c.X) - hx, 0), math.max(math.abs(p.Y - c.Y) - hy, 0), math.max(math.abs(p.Z - c.Z) - hz, 0)).Magnitude
+			end
+			local lp, hh = c:PointToObjectSpace(p), sz / 2
+			return V(math.max(math.abs(lp.X) - hh.X, 0), math.max(math.abs(lp.Y) - hh.Y, 0), math.max(math.abs(lp.Z) - hh.Z, 0)).Magnitude
+		end
+		local function segDist(p, a, b)
+			local ab = b - a
+			local t = math.clamp((p - a):Dot(ab) / ab:Dot(ab), 0, 1)
+			return (p - (a + ab * t)).Magnitude
+		end
+		local pool = {}
+		for _, rootName in ipairs({ "Props", "Landmarks" }) do
+			local r = zone1:FindFirstChild(rootName)
+			if r then
+				for _, d in ipairs(r:GetDescendants()) do
+					if d:IsA("BasePart") and not (d.Parent and d.Parent.Name == "SpirePlaza" and (d.Name == "Outer" or d.Name == "Inner")) then pool[#pool + 1] = d end
+				end
+			end
+		end
+		local pts = {}
+		for _, id in ipairs(CACHE_IDS) do
+			local m = found[id]
+			if m and m.PrimaryPart then pts[#pts + 1] = { name = id, pos = m.PrimaryPart.Position, chest = true } end
+		end
+		for i = 1, 4 do
+			local st = stepsF and stepsF:FindFirstChild("Step" .. i)
+			if st then pts[#pts + 1] = { name = "Step" .. i, pos = st.Position, chest = false } end
+		end
+		local minNode, minRoad, minProp, minPropName = math.huge, math.huge, math.huge, "-"
+		local bad3 = {}
+		for _, pt in ipairs(pts) do
+			local pxz = xz(pt.pos)
+			if pt.chest then
+				local dn = math.huge
+				for _, q in ipairs(allSpawnXZ) do dn = math.min(dn, (pxz - q).Magnitude) end
+				local dr = math.huge
+				for i = 1, #LAYOUT.Road - 1 do
+					dr = math.min(dr, segDist(pxz, Vector2.new(LAYOUT.Road[i][1], LAYOUT.Road[i][2]), Vector2.new(LAYOUT.Road[i + 1][1], LAYOUT.Road[i + 1][2])))
+				end
+				minNode, minRoad = math.min(minNode, dn), math.min(minRoad, dr)
+				if dn < 8 then bad3[#bad3 + 1] = string.format("%s 노드 %.1f < 8", pt.name, dn) end
+				if dr < 12 then bad3[#bad3 + 1] = string.format("%s 길 %.1f < 12", pt.name, dr) end
+			end
+			for _, d in ipairs(pool) do
+				local dd = reach(d, pt.pos)
+				if dd < minProp then minProp, minPropName = dd, pt.name .. " ~ " .. d.Name end
+				if dd < 3 then bad3[#bad3 + 1] = string.format("%s 반경 3 안에 %s (%.2f)", pt.name, d:GetFullName(), dd) end
+			end
+		end
+		check(TITLE3, #pts == 8 and #bad3 == 0, string.format("노드 최소 %.1f(>= 8, 활성 %d + 예비 포함 %d개), 길 중심선 최소 %.1f(>= 12), 소품·랜드마크 3차원 최소 %.2f(>= 3, %s, 검사 부품 %d)%s", minNode, #activeSpawns, #allSpawnXZ, minRoad, minProp, minPropName, #pool, #bad3 > 0 and (" 위반: " .. table.concat(bad3, "; ", 1, math.min(#bad3, 3))) or ""))
+		-- ④ NorthEastLedge: 턱 윗면 5.0, 디딤돌 4개, 윗면 높이 사슬
+		local bad4 = {}
+		local ledge = stepsF and stepsF:FindFirstChild("Ledge")
+		local stepParts = {}
+		for _, c in ipairs(stepsF and stepsF:GetChildren() or {}) do
+			if c:IsA("BasePart") and string.sub(c.Name, 1, 4) == "Step" then stepParts[#stepParts + 1] = c end
+		end
+		table.sort(stepParts, function(a, b) return a.Name < b.Name end)
+		local GROUND_TOP = 0.40 -- 걷는 슬랩 윗면
+		local chain = { GROUND_TOP }
+		for _, c in ipairs(stepParts) do chain[#chain + 1] = c.Position.Y + c.Size.Y / 2 end
+		local ledgeTop = ledge and (ledge.Position.Y + ledge.Size.Y / 2) or nil
+		if ledgeTop then chain[#chain + 1] = ledgeTop end
+		if not (ledge and ledge:IsA("BasePart") and math.abs(ledgeTop - 5.0) < 0.01) then bad4[#bad4 + 1] = "턱(Ledge) 윗면이 5.0 이 아님" end
+		if #stepParts ~= 4 then bad4[#bad4 + 1] = "디딤돌 " .. #stepParts .. "개(기대 4)" end
+		local maxStep, minStep = 0, math.huge
+		for i = 2, #chain do
+			local dd = chain[i] - chain[i - 1]
+			maxStep, minStep = math.max(maxStep, math.abs(dd)), math.min(minStep, dd)
+		end
+		if maxStep > 3 then bad4[#bad4 + 1] = string.format("윗면 높이 차 최대 %.2f > 3", maxStep) end
+		if minStep <= 0 then bad4[#bad4 + 1] = "윗면이 오르막이 아님" end
+		local nechest = found.NorthEastLedge and found.NorthEastLedge.PrimaryPart
+		if not (nechest and ledgeTop and math.abs((nechest.Position.Y - nechest.Size.Y / 2) - ledgeTop) < 0.02) then bad4[#bad4 + 1] = "NorthEastLedge 상자 바닥이 턱 윗면과 다름" end
+		local walkList = {}
+		if ledge then walkList[1] = ledge end
+		for _, c in ipairs(stepParts) do walkList[#walkList + 1] = c end
+		for _, d in ipairs(walkList) do
+			local tags = CollectionService:GetTags(d)
+			if not (d.Anchored and d.CanCollide and d.CanQuery and #tags == 1 and tags[1] == "Ground") then bad4[#bad4 + 1] = d.Name .. " Anchored·CanCollide·CanQuery·Ground 하나" end
+		end
+		local chainTxt = {}
+		for _, h in ipairs(chain) do chainTxt[#chainTxt + 1] = string.format("%.2f", h) end
+		check(TITLE4, #bad4 == 0, string.format("턱 윗면 %.2f, 디딤돌 %d개, 윗면 사슬 %s, 한 칸 최대 %.2f(<= 3)%s", ledgeTop or -1, #stepParts, table.concat(chainTxt, " → "), maxStep, #bad4 > 0 and (" 위반: " .. table.concat(bad4, "; ", 1, math.min(#bad4, 4))) or ""))
 	end
 end
 

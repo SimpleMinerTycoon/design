@@ -1,7 +1,7 @@
 --[[
   UI 트리 자체 점검 (T06, 디자인팀). ModuleScript 소스: return function(L) -> rows, keys
   rows = { { check, pass, detail } ... }, keys = StarterGui에서 쓴 StringKey 목록(정렬, 중복 없음).
-  보는 것: ScreenGui 7개와 속성(스펙 6.1), StarterGui 스크립트 0, 이름 누락 0, 설정 7행, 설정 패널 치수(6줄 스크롤 없음·작은 화면 안·스크롤바, W2-49), 상시 GuiObject와 UIStroke 예산(스펙 10.4),
+  보는 것: ScreenGui 7개와 속성(스펙 6.1), StarterGui 스크립트 0, 이름 누락 0, 설정 7행, 설정 패널 치수(6줄 스크롤 없음·줄 창 여유 2dp·작은 화면 안·스크롤바, W2-49·W3-52), 상시 GuiObject와 UIStroke 예산(스펙 10.4),
   터치 44dp와 글자 12dp, TextScaled 0, 외부 에셋 0, 템플릿 숨김, ActionButton 구조, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 상점 카드 강조(외곽선·Halo·NextRibbon) 잘림 경계 계산, 640x360 포함 6개 캔버스 겹침(스펙 4.3), Theme와 IconKit의 RT-57 패턴.
   두 번 돌려 같은 트리인지는 이 모듈이 아니라 호출한 쪽이 90_dump(deep)로 비교한다.
 ]]
@@ -149,7 +149,8 @@ return function(L)
   end
   row("설정 7행 = Names.Setting 1:1, 칸 수(Language 3, UiScale 3, ButtonScale 2), 순서, Row_Music 숨김", #sbad == 0 and found == 7 and extra == 7, found .. "행, Row_* " .. extra .. "개. " .. namesNote .. (#sbad > 0 and ("; " .. table.concat(sbad, "; ")) or ""))
 
-  -- 4b. 설정 패널 치수(W2-49): 6줄(Row_Music 숨김)이 스크롤 없이 보이는 최대 높이 413, 폭 420, 높이는 캔버스 높이 - 16에서 줄어든다.
+  -- 4b. 설정 패널 치수(W2-49, 여유 2dp는 W3-52): 6줄(Row_Music 숨김)이 스크롤 없이 보이는 최대 높이 415(= 머리 + 내용 336 + 꼬리 + 립 + 여유 2), 폭 420, 높이는 캔버스 높이 - 16에서 줄어든다.
+  --     줄 창은 내용보다 2dp 크다(Rows 창 338 = 내용 336 + 2). 캔버스 배율이 소수(0.85·1.05·1.1·1.333)여도 계산 오차로 스크롤 막대 자리가 잡히지 않게 하려는 여유다(V2d-4).
   --     줄 높이 48(터치 44 이상)은 그대로이고, 스크롤이 남는 화면에서는 스크롤바가 두께 8 이상 + 바탕(Cream)과 다른 밝은 색이다. 컨트롤러 없이 트리 값만으로 본다
   do
     local panelI = find("Settings.Canvas.Panel")
@@ -163,7 +164,8 @@ return function(L)
       local HEAD, FOOT, LIP = headI.Size.Y.Offset, footI.Size.Y.Offset, L.Sh.Lip
       local ROWH, GAP, PADY = 48, lst.Padding.Offset, pd.PaddingTop.Offset + pd.PaddingBottom.Offset
       local need = 6 * ROWH + 5 * GAP + PADY
-      local maxH = HEAD + need + FOOT + LIP
+      local SLACK = 2 -- W3-52: 줄 창 여유 2dp
+      local maxH = HEAD + need + FOOT + LIP + SLACK
       if panelI.Size ~= UDim2.new(0, 420, 1, -16) then
         pbad[#pbad + 1] = "Panel 크기 " .. tostring(panelI.Size)
       end
@@ -202,14 +204,17 @@ return function(L)
         if H == 675 and scroll then
           pbad[#pbad + 1] = "H675에서 스크롤이 남음"
         end
-        if H < 429 and not scroll then
+        if H == 675 and win < need + SLACK then
+          pbad[#pbad + 1] = string.format("H675에서 줄 창 %d < 내용 %d + 여유 %d", win, need, SLACK)
+        end
+        if H < maxH + 16 and not scroll then
           pbad[#pbad + 1] = "H" .. H .. "에서 스크롤 표시가 필요한데 줄 창이 내용보다 큼"
         end
         parts[#parts + 1] = string.format("H%d 패널 %d·줄 창 %d·내용 %d·스크롤 %s", H, ph, win, need, scroll and "있음" or "없음")
       end
       pnote = table.concat(parts, "; ") .. string.format("; 6줄이 다 보이는 최소 캔버스 높이 %d, 최대 높이 %d", maxH + 16, maxH)
     end
-    row("설정 패널 치수(폭 420, 높이 = 캔버스 - 16에서 413까지, 줄 48, 스크롤바 두께 8 이상 + Sky, 675에서 6줄 스크롤 없음, 390·360에서 화면 안)", #pbad == 0 and panelI ~= nil, pnote .. (#pbad > 0 and ("; " .. table.concat(pbad, "; ")) or ""))
+    row("설정 패널 치수(폭 420, 높이 = 캔버스 - 16에서 415까지, 줄 48, 스크롤바 두께 8 이상 + Sky, 675에서 6줄 스크롤 없음·줄 창 >= 내용 + 2, 390·360에서 화면 안)", #pbad == 0 and panelI ~= nil, pnote .. (#pbad > 0 and ("; " .. table.concat(pbad, "; ")) or ""))
   end
 
   -- 5. 예산 (상시 = Templates 밖. Hud + HudFx + Toasts)

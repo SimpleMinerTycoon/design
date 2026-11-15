@@ -160,7 +160,7 @@
 2. `Canvas.Size = UDim2.fromScale(1/s, 1/s)`, `Scale.Scale = s`. 곱하면 정확히 화면 크기가 되고, 안쪽 오프셋은 dp가 된다.
 3. 캔버스 안에서 **위치는 앵커 + 스케일 + 오프셋**, **크기는 대부분 오프셋(dp)**. 가로로 꽉 채우는 줄만 `UDim2.new(1, -2*pad, 0, h)`.
 4. 정사각형·원은 `UIAspectRatioConstraint(AspectRatio = 1)`을 같이 단다(버튼, 아이콘, 배지).
-5. `UISizeConstraint`는 캔버스 안에서 쓰지 않는다. UIScale과 함께일 때 최소·최대가 dp인지 px인지 문서에 적혀 있지 않았다. 상한·하한은 `UIScaler`와 아래 `Fit`으로 처리한다. 예외 둘: `UITextSizeConstraint`(`MinTextSize = 12`)와 설정 패널의 `Panel.SizeLimit`(최대 높이만, W2-49). Studio에서 실측해 확인했다(2026-11-14, 웨이브 2d): 상위 `Canvas`의 UIScale 아래에서 `MaxSize`는 dp(배율 전) 단위다(Canvas UIScale 2, 자식 `MaxSize` 150 → `AbsoluteSize` 300). 다른 곳에 쓰려면 먼저 같은 방법으로 재 본다.
+5. `UISizeConstraint`는 캔버스 안에서 쓰지 않는다. UIScale과 함께일 때 최소·최대가 dp인지 px인지 문서에 적혀 있지 않았다. 상한·하한은 `UIScaler`와 아래 `Fit`으로 처리한다. 예외 둘: `UITextSizeConstraint`(`MinTextSize = 12`)와 설정 패널의 `Panel.SizeLimit`(최대 높이만, W2-49. 최대 높이 415 = 내용에 맞춘 413 + 줄 창 여유 2dp, W3-52). Studio에서 실측해 확인했다(2026-11-14, 웨이브 2d): 상위 `Canvas`의 UIScale 아래에서 `MaxSize`는 dp(배율 전) 단위다(Canvas UIScale 2, 자식 `MaxSize` 150 → `AbsoluteSize` 300). 다른 곳에 쓰려면 먼저 같은 방법으로 재 본다.
 6. **UIScale이 달린 프레임 자신의 Size에 스케일 값을 넣으면 부모를 넘친다**(그 프레임 자신이 s배가 된다). `Canvas`만 `1/s`로 상쇄하는 예외다. 자식의 스케일 값은 부모 크기에 비례할 뿐이라 안전하다.
 7. 모달 패널(상점, 설정)은 고정 dp 크기로 만들고 패널 안에 `Fit`(UIScale)을 둔다. `Fit = min(1, (캔버스폭−16)/패널폭, (캔버스높이−16)/패널높이)`.
 8. `TextScaled`는 쓰지 않는다(레이아웃이 흔들린다). 고정 `TextSize`(dp)와 `TextTruncate`를 쓴다.
@@ -1146,12 +1146,12 @@ ObjectiveCard (Plate Navy, 208×36 접힘 / 최대 136 펼침, Position (0,12, 0
 
 ### 5.9 설정 (P0 일부, 이펙트 줄이기 자리)
 
-`SettingsButton`(SideMenu 위쪽)으로 연다. 패널 폭 420dp, 높이는 캔버스 높이 − 16dp(위아래 8dp씩)이고 413dp에서 멈춘다(Plate Cream). 413 = 머리 44 + 줄 창 336 + 꼬리 28 + 립 5, 줄 창 336 = 보이는 6줄 × 48 + 간격 5 × 8 + 위아래 패딩 4 + 4다. 그래서 캔버스 높이가 429dp 이상이면 6줄이 스크롤 없이 다 보이고(Studio Play 788×675), 그보다 낮으면(폰 가로 844×390 → 374dp, 640×360 → 344dp) 패널이 줄고 줄 창에 스크롤이 남는다(줄 높이 48은 그대로). 컨트롤러 없이 트리만으로 되며 `Fit`은 1로 둔다.
+`SettingsButton`(SideMenu 위쪽)으로 연다. 패널 폭 420dp, 높이는 캔버스 높이 − 16dp(위아래 8dp씩)이고 415dp에서 멈춘다(Plate Cream). 415 = 머리 44 + 줄 창 338 + 꼬리 28 + 립 5, 줄 창 338 = 내용 336 + 여유 2dp다(웨이브 3, W3-52. 내용 336 = 보이는 6줄 × 48 + 간격 5 × 8 + 위아래 패딩 4 + 4. 캔버스 배율이 소수(0.85·1.05·1.1·1.333)여도 계산 오차로 스크롤 막대 자리가 잡히지 않게 하는 여유다). 그래서 캔버스 높이가 431dp 이상이면 6줄이 스크롤 없이 다 보이고(Studio Play 788×675), 그보다 낮으면(폰 가로 844×390 → 374dp, 640×360 → 344dp) 패널이 줄고 줄 창에 스크롤이 남는다(줄 높이 48은 그대로). 컨트롤러 없이 트리만으로 되며 `Fit`은 1로 둔다.
 
 ```
-Panel (Plate Cream, 폭 420 · 높이 = 캔버스 − 16, 최대 413. `SizeLimit`(UISizeConstraint, MaxSize 420×413)와 `Fit`(UIScale 1)이 붙어 있다. 아래는 모두 Face 안)
+Panel (Plate Cream, 폭 420 · 높이 = 캔버스 − 16, 최대 415. `SizeLimit`(UISizeConstraint, MaxSize 420×415)와 `Fit`(UIScale 1)이 붙어 있다. 아래는 모두 Face 안)
 ├─ Header   44dp: Title "설정" + CloseButton
-├─ Rows     ScrollingFrame 세로, 높이 = Face − 72(머리 + 꼬리), 행 높이 48, 간격 8, 좌우 패딩 12, 위아래 패딩 4 (413dp 패널에서 6줄이 다 보이고 위에서부터 이 순서, `Names.Setting`과 1:1인 7행. 스크롤이 남는 화면에서는 두께 8dp `Sky` 막대가 오른쪽 여백에 보인다)
+├─ Rows     ScrollingFrame 세로, 높이 = Face − 72(머리 + 꼬리), 행 높이 48, 간격 8, 좌우 패딩 12, 위아래 패딩 4 (415dp 패널에서 줄 창 338이라 내용 336보다 2dp 크고 6줄이 다 보이고 위에서부터 이 순서, `Names.Setting`과 1:1인 7행. 스크롤이 남는 화면에서는 두께 8dp `Sky` 막대가 오른쪽 여백에 보인다)
 │   ├─ Row_LowFx       토글   이펙트 줄이기 (+ 설명 한 줄)   Setting_LowFx 0/1
 │   ├─ Row_Sfx         토글   효과음                          Setting_Sfx 0/1
 │   ├─ Row_Language    분할 3칸  언어 자동/한국어/English       Setting_Language 0/1/2
@@ -1165,7 +1165,7 @@ Panel (Plate Cream, 폭 420 · 높이 = 캔버스 − 16, 최대 413. `SizeLimit
 - **토글**: Plate 56×28 알약 + 원형 손잡이. 켬 Green, 끔 Gray. 탭하면 손잡이가 0.12초 이동한다. 행 전체(높이 48)가 히트 영역이다.
 - **분할 컨트롤**: 칸이 이어진 알약(칸 높이 36, 히트는 행 높이 48), 선택된 칸이 Gold. 칸 수는 `Config.Play.Settings`의 값 개수(Language 3, UiScale 3, ButtonScale 2)이고 칸 `Opt_<값>`의 번호가 곧 정수 코드다.
 - **음악 행**(`Row_Music`)은 음악이 생길 때까지 `Visible = false`다. '준비 중' 줄과 왼손 모드 줄은 만들지 않는다(Q27).
-- **패널 높이는 보이는 6줄 기준이다**(웨이브 2d, W2-49): 터치가 아니라서 `SettingsController`가 `Row_ButtonScale`을 숨기면(5줄, 내용 280) 413dp 패널의 줄 창 아래에 56dp 빈칸이 남는다(스크롤은 없다). 음악 행(`Row_Music`)을 켜면(7줄, 내용 392) 413dp 패널에서도 스크롤이 남으므로, 그때 `SizeLimit`의 최대 높이를 469(= 44 + 392 + 28 + 5)로 올린다(키트 `build/ui/50_settings.luau`의 줄 수 상수와 `99_validate`의 기대값을 같이 고친다).
+- **패널 높이는 보이는 6줄 기준이다**(웨이브 2d, W2-49): 터치가 아니라서 `SettingsController`가 `Row_ButtonScale`을 숨기면(5줄, 내용 280) 415dp 패널의 줄 창 아래에 58dp 빈칸이 남는다(줄 창 338 − 280, 스크롤은 없다). 음악 행(`Row_Music`)을 켜면(7줄, 내용 392) 415dp 패널에서도 스크롤이 남으므로, 그때 `SizeLimit`의 최대 높이를 471(= 44 + 392 + 28 + 5 + 여유 2)로 올린다(키트 `build/ui/50_settings.luau`의 줄 수 상수와 `99_validate`의 기대값을 같이 고친다).
 - 값은 정수 코드이고 범위·기본값의 원본은 `Config.Play.Settings`다: `LowFx` 0, `Sfx` 1, `Music` 1, `Language` 0(0 자동, 1 한국어, 2 English), `Guide` 1, `UiScale` 1(0 작게 0.9, 1 보통 1.0, 2 크게 1.15), `ButtonScale` 0(0 보통 1.0, 1 크게 1.2). 범위 밖 값을 보내면 서버가 `REMOTE_BADARGS`로 거절한다(클램프하지 않는다).
 
 **이펙트 줄이기를 켜면**
@@ -1327,9 +1327,9 @@ Shop (ScreenGui, DisplayOrder 40, Enabled = false)
 Settings (ScreenGui, DisplayOrder 50, Enabled = false)
 ├─ Templates                     Folder ─ RowToggle · RowSegmented
 └─ Canvas ─ Scale
-    └─ Panel                     Plate Cream 폭 420 · 높이 캔버스 − 16(최대 413), AnchorPoint (0.5,0.5), Position (0.5,0,0.5,0)
+    └─ Panel                     Plate Cream 폭 420 · 높이 캔버스 − 16(최대 415), AnchorPoint (0.5,0.5), Position (0.5,0,0.5,0)
         ├─ Fit                   UIScale (1. 높이가 이미 캔버스 안이라 줄이지 않는다)
-        ├─ SizeLimit             UISizeConstraint (MaxSize 420×413, §2.3 규칙 5의 예외)
+        ├─ SizeLimit             UISizeConstraint (MaxSize 420×415, §2.3 규칙 5의 예외)
         └─ Face
             ├─ Header ─ Title · CloseButton
             ├─ Rows                  ScrollingFrame + UIListLayout ─ Row_LowFx · Row_Sfx · Row_Language · Row_Guide ·
