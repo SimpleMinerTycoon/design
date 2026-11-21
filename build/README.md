@@ -1,6 +1,6 @@
 # build/ : 존 1 맵 빌드 스크립트 (디자인팀)
 
-Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Roblox 기본 파트(블록, 원기둥, 쐐기)를 스크립트로 조립하고, 무료 모델·메시·Union·Texture·Sound·스크립트는 쓰지 않는다. 설계 원본은 `../docs/zone1-level-design.md`(v0.2.5, 이름·계약은 `docs/plans/phase1-plan.md`가 이긴다)다.
+Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Roblox 기본 파트(블록, 원기둥, 쐐기)를 스크립트로 조립하고, 무료 모델·메시·Union·Texture·Sound·스크립트는 쓰지 않는다. 설계 원본은 `../docs/zone1-level-design.md`(v0.2.6, 이름·계약은 `docs/plans/phase1-plan.md`가 이긴다)다.
 
 ## 파일
 
@@ -34,6 +34,7 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 6. 웨이브 2c(2026-11-14, PM 4차 결정 W2-27~W2-39 가운데 디자인 몫): 팔레트 구리 두 값이 바뀌어(W2-30) `70_ore_templates`·`30_plaza`를, 곡괭이 감김 부품이 Block이 되어(W2-29) `80_tools_pickaxe`를, 소품 자리 규칙 네 가지가 더해져(W2-35) `50_props` 10종류를 다시 돌렸다(아래 'T08 키트'·'T09 키트'). 바뀐 키트는 다시 돌려 해시가 같은 것을 확인했다(소품 10종류는 두 번 더).
 7. 웨이브 2d(2026-11-14, PM 6차 결정 W2-49~W2-51·W2-54 가운데 디자인 몫): 아래 '웨이브 2d' 절. `lib/00_common`(구리 끝 색)과 `30_plaza`(키오스크 투명 벽)와 `99_validate`(검사 둘)가 바뀌어 `70_ore_templates`·`30_plaza`를 다시 돌렸고, UI 쪽은 `build/ui`의 설정 패널 키트만 다시 돌렸다.
 8. 웨이브 3(2026-11-15, 디자인 묶음 DZ): 아래 '웨이브 3' 절. `30_plaza`(키오스크 벽 윗면)와 `ui/50_settings`(설정 패널 여유 2dp)를 다시 돌리고 새 키트 `45_secrets`를 돌렸다.
+9. 웨이브 4a(2026-11-21, 디자인 묶음 FD): 아래 '웨이브 4a' 절. `45_secrets`만 다시 돌렸다(`SpireBack`을 x −2.5로 옮겨 `Secrets` 해시만 바뀐다).
 
 **실행 문자열 = `lib/00_common.luau` + `data/zone1_layout.luau` + 키트 파일을 이 순서로 이어 붙인 것**이다(`execute_luau`는 `require`가 안 된다). `99_validate`도 같다. 이어 붙인 전체가 하나의 함수 몸통이라 파일 맨 끝에 `return`을 두지 않고(`99_validate`·키트의 마지막 `return`만), 지역 변수는 200개를 넘기지 않는다. 키트 인자는 전역 `ARGS`(표)로 받는다(`ARGS.csv`, `ARGS.snap`).
 
@@ -159,7 +160,7 @@ T10 Play 검수가 찾은 보기 결함 가운데 디자인 몫을 PM 6차 결�
 | V2d-5 표기 | 위 '웨이브 2d' 표 넷째 줄의 첫 칸 'D7 곡괭이 축 설명(W2-54)'을 'W2-54 곡괭이 축 설명'으로(D7은 간판 뒷면이다) | `README.md` |
 | W3-51 키오스크 벽 | 투명 벽 `Barrier_Wall1~8`의 윗면 8.15 → **13.2**(크기 0.9 × 4.6 × 2.7 → 0.9 × 9.65 × 2.7, 중심 월드 y 5.85 → 8.375). 뚜껑은 그대로(윗면 8.15 = `Roof1` 윗면). 식: 벽 윗면 ≥ 가까운 설 수 있는 가장 높은 면 + 점프 실측 8.8 + 2 = 2.3 + 8.8 + 2 = 13.1 → 13.2(`Base`만 보면 12.0, 가까운 `Gate/Tower_Base`·`PillarW_Base` 윗면 2.3까지 보면 13.1). 규칙 값(태그 `BarrierOnly` 하나만, `CanCollide`, `CanQuery` 끔, 투명 1)과 개수 9는 그대로다. 새 폴더를 다 만든 뒤 옛 `Plaza`·`TempPhase1`과 양보 없이 바꿔 끼우는 방식으로 바꿔 폴더가 없는 순간이 없다(실제 키트 시간 0.10초) | `30_plaza`, `99_validate`(키오스크 행), `tools/kiosk_leak_check`, 레벨 디자인 §2.3.2 |
 | W3-52 설정 패널 | `SLACK = 2`를 더해 패널 최대 높이 413 → **415**, 줄 창 336 → 338(내용 336 + 2). 소수 배율에서 스크롤 막대 자리가 잡히던 문제(V2d-4)를 없앤다. 엔진으로 잰 값은 `ui/README.md` '웨이브 3' | `ui/50_settings`, `ui/99_validate`, `ui/ui_tree_dump.txt`, `ui/README.md`, `docs/ui-ux-spec.md` |
-| Z5b 숨은 상자 | `45_secrets`(위 파일 표). 자리 네 곳, `SpireBack`은 (0, −314)에서 (0, −318)로(W3-50) | `45_secrets`, `99_validate`(13절 네 행), `docs/zone1-level-design-z5.md` |
+| Z5b 숨은 상자 | `45_secrets`(위 파일 표). 자리 네 곳, `SpireBack`은 (0, −314)에서 (0, −318)로(W3-50), 웨이브 4a에서 (−2.5, −318)로(W3-76) | `45_secrets`, `99_validate`(13절 네 행), `docs/zone1-level-design-z5.md` |
 
 **결과(2026-11-15)**
 
@@ -169,8 +170,40 @@ T10 Play 검수가 찾은 보기 결함 가운데 디자인 몫을 PM 6차 결�
 - UI 점검 `PASS 24 / FAIL 0`. 설정 패널은 788 × 675에서 420 × 415 · 줄 창 338 · 내용 336, 844 × 390에서 374, 640 × 360에서 344. `ui_tree_dump.txt`는 287줄 한 줄만 바뀌었다.
 - `BootCheck.canQueryViolations(MapRoots 상당, 'BarrierOnly')` 0. RT-57 스캐너는 내 경로(`Secrets`·`Plaza`·`TempPhase1`·`StarterGui.Settings`와 `Workspace.Zone1`·`StarterGui` 전체)에서 스크립트 0개, FAIL 0.
 - 서명(`길이 | 줄바꿈 | crc32`, Studio 조각 모듈과 같다): `30_plaza.luau` 22096 \| 356 \| `e8d47cbf`, `45_secrets.luau` 9950 \| 146 \| `c838db99`, `99_validate.luau` 55623 \| 811 \| `53bbc688`, `tools/kiosk_leak_check.luau` 6223 \| 127 \| `1a356926`(Studio 조각 없음). 그대로인 파일: `lib/00_common.luau` 25410 \| 539 \| `6ce3d08b`, `data/zone1_layout.luau` 4866 \| 135 \| `cace63d5`.
-- 알려진 문제 하나(PM 확인 필요): `SpireBack`의 (0, −318) 상자 뒤 오른쪽이 절벽 면 장식 `Cliffs.Faces.F_13_4_1`의 모서리(0.82, −317.93)와 겹친다. 소품·랜드마크가 아니라서 검사는 통과한다. 자세한 것은 `../docs/zone1-level-design-z5.md` 6장.
+- 알려진 문제 하나(해결, 웨이브 4a): `SpireBack`의 (0, −318) 상자 뒤 오른쪽이 절벽 면 장식 `Cliffs.Faces.F_13_4_1`의 모서리(0.83, −317.93)와 겹쳤고, 소품·랜드마크가 아니라서 검사는 통과했다. 웨이브 4a에서 상자와 가림 바위를 x −2.5만큼 옮겨 겹침 0, 가장 가까운 절벽 면 장식까지 1.38(분리축)이 되었다(아래 '웨이브 4a'). 자세한 것은 `../docs/zone1-level-design-z5.md` 6장.
 - 허용 목록의 `Secrets` 줄은 `[Package:HiddenCaches]` 구간에 이미 있어 고치지 않았다. Z5a(웨이브 5) 전에는 비교에서 `Workspace.Zone1.Secrets` 아래가 DISABLED로 나오는 것이 예상값이다(W3-54).
+
+## 웨이브 4a: SpireBack 옮기기와 문서 맞춤 (2026-11-21)
+
+웨이브 3 검수가 남긴 minor 셋(VDZ-2·VDZ-3·VDZ-4)을 정식 플레이테스트(T18) 전에 고쳤다. 기준은 `docs/plans/reviews/2026-11-21-wave4-decisions.md` 2.4장과 W4-11이고, 새로 설계하지 않았다.
+
+| 행 | 고친 것 | 파일 |
+|---|---|---|
+| VDZ-2 | `SpireBack` 상자를 (0, −318)에서 **(−2.5, −318)**로, 가림 바위 `Rock1`을 (−4.5, −314.5)에서 **(−7.0, −314.5)**로 옮겼다(둘 다 x −2.5만큼. 상자만 옮기면 바위와 0.22밖에 안 떨어지고 상자 앞 왼쪽 자리가 바위 안에 든다). z·바닥 y·크기·기울기·색과 다른 세 상자·바위·턱·디딤돌은 그대로다. `CACHES`의 `SpireBack` 줄 x, `ROCKS.SpireBack`의 `Rock1` x, 머리 주석의 좌표 세 곳만 고쳤다 | `45_secrets` |
+| VDZ-3 | Z5 부록 6장 5번의 '키트 인스턴스 수(69 + Secrets 폴더 자신)'를 '자손 68 + Secrets 폴더 자신 = 69'로, `SpireBack`의 좌표·값·알려진 문제를 새 값으로, 머리 안내를 '웨이브 4a에 요약을 본문에 합쳤다'로 고쳤다 | `docs/zone1-level-design-z5.md` |
+| VDZ-4 | 머리 주석 '(웨이브 3에 뒤 다섯을 더했다)'를 '여섯'으로(`Secrets`·`Landmarks`·`Props`·`Ores`·`Pickaxes`·`SpawnLocation`). 바이트 수가 같아 길이·줄 수는 그대로이고 crc32만 바뀐다. 로직과 다른 줄은 한 글자도 안 바꿨다 | `99_validate` |
+
+**옮기기 전 계산**(Studio Edit, 읽기만. 부품 크기·회전에 x −2.5만 더해 직육면체 15축 분리축으로 쟀다. 옛 자리 (0, −318)를 같은 방법으로 먼저 재현했다: 겹침 `LidTop` 1.08·`LidRidge` 0.81·`Chest` 0.56·`Deco3` 0.41·`Glint2` 0.04, 길 13.00, 노드 40.20, 소품·랜드마크 8.15). 새 자리는 W4-11의 통과 기준을 모두 넘는다:
+
+| 기준 | 새 자리의 값 |
+|---|---|
+| 절벽 면 장식(`Cliffs.Faces`)과 분리축 간격 > 0 | 최소 1.38(`Deco4`·`LidTop` ~ `F_13_4_1`). 부품별: `Chest` 1.50, `LidRidge` 1.65, `Deco3` 1.78, `Glint2` 2.42, `Glint1` 2.92, `Rock1` 4.66(`F_13_3_1`). 겹침 0 |
+| 길 중심선 수평 거리 >= 12 | 13.24 |
+| 노드(예비 포함 208) 수평 거리 >= 8 | 38.78 |
+| 상자 중심 3차원 반경 3 안 소품·랜드마크 0 | 8.51(`CrystalSpire/Shard5`). `Rock1`과 `CrystalSpire/Rock3`의 간격 2.48(옛 자리 2.69) |
+| `PlayArea` 안 | 11개 부품의 꼭짓점 88개가 모두 안 |
+| 절벽 콜라이더 | 상자 중심까지 4.00(`C_13_3`), 부품 사이 가장 가까운 간격 2.80. 옛 자리와 같다 |
+| 첨탑 앞 광장 바깥 판(`SpirePlaza/Outer`, 반지름 15, 중심 (0, −304)) | 상자 중심은 판 안쪽 0.78, `Rock1`의 꼭짓점은 모두 안(가장 먼 곳 14.67). 뚜껑·밑동 테두리의 뒤쪽 모서리 둘이 판 밖으로 0.77·0.22 나가 슬랩(0.40)보다 0.16 위에 뜬다(절벽 쪽이라 가려진다. 받아들였다, W4-11) |
+
+**결과(2026-11-21)**
+
+- `45_secrets`를 세 번 돌려도 같은 해시다: **`Secrets` `8cb52adb/69` → `80169378/69`**(인스턴스 수 그대로). 부품별 대조(돌리기 전에 복제해 둔 옛 폴더와 새 폴더): 부품 51개 가운데 `SpireBack` 11개(상자 10 + `Rock1`)만 부품별로 정확히 (−2.5, 0, 0) 옮겨졌고(오차 0) 나머지 40개는 CFrame·크기·색·재질·충돌 값·태그·속성이 그대로다. 새로 생기거나 없어진 인스턴스는 0이다.
+- `99_validate` 기본 실행(`ARGS = {}`): **`RESULT PASS 53 / FAIL 0 / WARN 0 / SKIP 0`**. 숨은 상자 ③ 행은 노드 최소 23.5(`MidWestShoulder`), 길 중심선 최소 13.2(행은 소수 한 자리로 적는다. 정확히 13.24, 옛 값 13.0), 소품·랜드마크 3차원 최소 5.99(`OakBack`)다. 상자 넷과 디딤돌 넷 가운데 최솟값이라 `SpireBack`의 8.51은 행에 나오지 않는다. 정적 렌더 합계 1,227과 Neon 29는 그대로다.
+- 해시(`ARGS = { snap = true }`, 열두 곳): 바뀐 것은 `Secrets`뿐이다. 그대로인 열한 곳: Ground `c22f239e/75`, Cliffs `4e487b88/303`, Plaza `e59fbfea/132`, OreSpawns `4a19fafd/239`, TempPhase1 `5930bf4c/116`, ZoneData.Zone1 `31868844/63`, Landmarks `7175eb90/78`, Props `e5205f0a/765`, Ores `f3a8a705/67`, Pickaxes `53b632ba/53`, SpawnLocation `befaa82f/1`.
+- 맵 지문(이월 문서 7.3과 같은 방법, 숫자별로 더함): `Workspace`의 BasePart 1,449 그대로, X 합 −6641.59 → −6669.09(11 × −2.5), Y 합 12177.31과 Z 합 −173080.35는 그대로다.
+- 서명(`길이 | 줄바꿈 | crc32`, Studio 조각 모듈과 같다): `45_secrets.luau` 9956 \| 146 \| `2358166c`(좌표 두 곳 +3자씩), `99_validate.luau` 55623 \| 811 \| `686d9c76`(주석 한 단어, 바이트 수가 같다). 그대로인 파일: `lib/00_common.luau` 25410 \| 539 \| `6ce3d08b`, `data/zone1_layout.luau` 4866 \| 135 \| `cace63d5`, `30_plaza.luau` 22096 \| 356 \| `e8d47cbf`, `tools/kiosk_leak_check.luau` 6223 \| 127 \| `1a356926`.
+- RT-57 스캐너 v1.2(정보보안팀이 Studio에서 자체 시험 241건 통과로 확정한 판): `Workspace.Zone1.Secrets`와 `Workspace.Zone1`에서 스크립트 0개, FAIL 0, 목록 0. 키트에 `ProximityPrompt`·스크립트·Sound는 없다(`99_validate` 숨은 상자 ② 행).
+- 눈으로 보는 확인(동쪽 (7, 5, −311)에서 상자를 보는 화면)은 Studio 창이 가려져 캡처가 흰 화면이라 이 작업에서 못 했다. 계산으로는 어느 부분도 절벽 면 장식과 겹치지 않고 반짝이 둘 (−2.50, 5.46, −318)·(−2.00, 6.26, −318)이 절벽 면 장식에서 2.4 이상 떨어져 있다. 화면 확인은 T18 K8-06이 한다.
 
 ## 검증과 대조
 
@@ -180,7 +213,7 @@ T10 Play 검수가 찾은 보기 결함 가운데 디자인 몫을 PM 6차 결�
 - 지면 광선 격자 두 가지: `rayGrid`(BootCheck 규칙, Baseplate 포함 → 구멍 0이어야 하지만 지면 구멍은 못 잡는다)와 **'지면 광선 격자(Baseplate 제외)'**(걷는 폴리곤 안 2스터드 격자 점마다 PlayArea 윗면에서 쏴, 대상 = Zone1 아래 태그 `Ground` 파트 + SpawnLocation. 맞은 것이 없으면 지면 구멍). 지금 맵: 점 14,239, 구멍 0, 맞은 곳 Slabs 12,575·Floors 1,399·Sills 216·SpawnLocation 49. `ARGS = { control = true }`면 슬랩 `G2_Lime`을 대상에서 빼는 가상 구멍으로 이 검사를 시험한다(맵은 안 바뀐다. 지금 Baseplate 제외 격자는 2,288점을 잡고, Baseplate를 넣으면 0점으로 가려진다). `rayGrid`와 이 격자(대조 시험의 둘 포함)는 `99_validate` 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓰고, 넘으면 `error("watchdog: rayGrid")`·`error("watchdog: groundGrid")`로 실행이 끝난다.
 - 광석 템플릿·곡괭이 Tool 검사(레벨 디자인 §6.4): `ServerStorage.Assets.Ores`에 `Ore_<Stone|Coal|Copper>_V1~3` 9개(Model, `PrimaryPart = Base`, 속성 `Width`·`HalfHeight`(숫자), Atomic, 스크립트·Sound·Highlight 0), `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01`·`Pickaxe_02`(Tool, `Handle`, BasePart 13, 모두 `Massless`). **폴더가 없거나 비어 있으면 `SKIP`**(T08 전). `ARGS = { oresRoot = <폴더>, pickaxesRoot = <폴더> }`로 다른 폴더를 검사할 수 있다(검사 코드 자체 시험용).
 - `ARGS = { csv = true }`면 OreSpawn 좌표 CSV(`CSV_ORE`)와 구조 지점 CSV(`CSV_RESCUE`)도 돌려준다. 이것을 파일로 저장해 `python -I tools/zone1_layout_check.py --csv`(활성 192), `--rescue`(활성 구조 지점 44)와 0.1 이내로 대조한다(T05 결과: 최대 차이 0.05, 구조 지점은 값이 같다).
-- `ARGS = { snap = true }`면 폴더 12곳(`Ground`·`Cliffs`·`Plaza`·`OreSpawns`·`TempPhase1`·`ZoneData.Zone1`·`Secrets`·`Landmarks`·`Props`·`Ores`·`Pickaxes`·`SpawnLocation`)의 snapshot 해시만 돌려준다(웨이브 3에 뒤 여섯을 더했다. 앞 여섯 가운데 Plaza만 웨이브 3에 바뀌었다. 지금 값은 위 '웨이브 3' 결과이고, 아래 값은 웨이브 2d 끝의 것이다). 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값(웨이브 2d 끝): Ground c22f239e/75, Cliffs 4e487b88/303, Plaza 2a9c9570/132, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63. Plaza는 웨이브 2c 값(c2e7e118/123)에서 키오스크 투명 벽 9개만 늘었다(W2-51, 부품별 대조: 달라진 것 0, 새로 생긴 것 9). 그 앞의 웨이브 1 값(16927221/123)은 구리 맥 색이 바뀌어(W2-30) 깊이 안내판 `IconCopper` 색 하나만 달랐다. 이 밖의 폴더 값: Landmarks 7175eb90/78, Props e5205f0a/765, Ores f3a8a705/67(웨이브 2c 값 689b2e23에서 구리 끝 색, W2-50), Pickaxes 53b632ba/53, 조명 읽은 값 9fabc206/26.
+- `ARGS = { snap = true }`면 폴더 12곳(`Ground`·`Cliffs`·`Plaza`·`OreSpawns`·`TempPhase1`·`ZoneData.Zone1`·`Secrets`·`Landmarks`·`Props`·`Ores`·`Pickaxes`·`SpawnLocation`)의 snapshot 해시만 돌려준다(웨이브 3에 뒤 여섯을 더했다. 앞 여섯 가운데 Plaza만 웨이브 3에 바뀌었다. 지금 값은 위 '웨이브 3' 결과에서 `Secrets`만 웨이브 4a에 `80169378/69`로 바뀐 것이고(위 '웨이브 4a'), 아래 값은 웨이브 2d 끝의 것이다). 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값(웨이브 2d 끝): Ground c22f239e/75, Cliffs 4e487b88/303, Plaza 2a9c9570/132, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63. Plaza는 웨이브 2c 값(c2e7e118/123)에서 키오스크 투명 벽 9개만 늘었다(W2-51, 부품별 대조: 달라진 것 0, 새로 생긴 것 9). 그 앞의 웨이브 1 값(16927221/123)은 구리 맥 색이 바뀌어(W2-30) 깊이 안내판 `IconCopper` 색 하나만 달랐다. 이 밖의 폴더 값: Landmarks 7175eb90/78, Props e5205f0a/765, Ores f3a8a705/67(웨이브 2c 값 689b2e23에서 구리 끝 색, W2-50), Pickaxes 53b632ba/53, 조명 읽은 값 9fabc206/26.
 - 미러 파일은 Studio 단계 파일(`Source`)과 글자 하나까지 같다. 로컬 서명: `python -I -c "import sys,zlib;b=open(sys.argv[1],'rb').read();print(len(b),b.count(10),format(zlib.crc32(b)&0xffffffff,'08x'))" <파일>`.
 
 ## 남은 일 (보류 목록, 2~3주 차 다듬기에서 고른다)

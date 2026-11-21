@@ -5,7 +5,7 @@
 --   지면 광선 격자(BootCheck 규칙 + Baseplate 제외)·공용 점검 함수, 그리고 T08 뒤에 쓰이는 광석 템플릿 9개·곡괭이 Tool 2개(폴더가 없거나 비어 있으면 SKIP).
 -- 출력: 줄마다 PASS / FAIL / WARN(목표 초과 같은 경고. FAIL 로 세지 않는다) / SKIP(점검할 폴더가 아직 없다) / INFO, 마지막 줄 RESULT PASS n / FAIL m / WARN w / SKIP s.
 -- ARGS.csv = true: OreSpawn 좌표 CSV 와 구조 지점 CSV 도 돌려준다(도구 zone1_layout_check.py --csv / --rescue 와 0.1 이내 대조).
--- ARGS.snap = true: 폴더별 snapshot 해시만 돌려준다(재실행 같은 결과, 남의 폴더 변경 0 확인용). Ground·Cliffs·Plaza·OreSpawns·TempPhase1·ZoneData.Zone1·Secrets·Landmarks·Props·Ores·Pickaxes·SpawnLocation(웨이브 3에 뒤 다섯을 더했다).
+-- ARGS.snap = true: 폴더별 snapshot 해시만 돌려준다(재실행 같은 결과, 남의 폴더 변경 0 확인용). Ground·Cliffs·Plaza·OreSpawns·TempPhase1·ZoneData.Zone1·Secrets·Landmarks·Props·Ores·Pickaxes·SpawnLocation(웨이브 3에 뒤 여섯을 더했다).
 -- 웨이브 3(W3-51, Z5b): 키오스크 벽 윗면 13.2(식은 키오스크 행), 숨은 상자 검사 네 행(13절. Secrets 폴더가 없으면 SKIP), 외부 에셋 검사에 Attachment 허용(PromptAttachment).
 -- ARGS.control = true: 지면 광선 격자의 대조 시험(가상 구멍, 맵은 바꾸지 않는다)도 같이 돌린다.
 -- ARGS.oresRoot / ARGS.pickaxesRoot = Instance: 템플릿·Tool 검사의 폴더를 바꾼다(검사 코드 자체 시험용. 기본 ServerStorage.Assets.Ores / ReplicatedStorage.Assets.Pickaxes).

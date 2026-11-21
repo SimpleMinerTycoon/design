@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | v0.2.5 (2026-11-15, 웨이브 3 디자인 묶음: 키오스크 투명 벽 윗면 13.2, W2-56·W3-51). v0.2.4는 2026-11-14(웨이브 2d: T10 화면 결함 고치기 - 키오스크 투명 벽, 구리 끝 색, 곡괭이 축 실측). v0.2.3은 2026-11-14(웨이브 2c: 웨이브 2a T08·T09 실측 반영). v0.2.2는 2026-11-14(웨이브 2 T08 반영). v0.2.1은 2026-11-10(웨이브 1 마무리), v0.2는 2026-11-10(웨이브 1 T05), v0.1은 2026-11-09 |
+| 버전 | v0.2.6 (2026-11-21, 웨이브 4a 문서 갱신: HP 바 위치 문장, 태그 표 `Cache` 행, §6.3 숨은 상자 키트 합침, SpireBack (-2.5, -318)). v0.2.5는 2026-11-15(웨이브 3 디자인 묶음: 키오스크 투명 벽 윗면 13.2, W2-56·W3-51). v0.2.4는 2026-11-14(웨이브 2d: T10 화면 결함 고치기 - 키오스크 투명 벽, 구리 끝 색, 곡괭이 축 실측). v0.2.3은 2026-11-14(웨이브 2c: 웨이브 2a T08·T09 실측 반영). v0.2.2는 2026-11-14(웨이브 2 T08 반영). v0.2.1은 2026-11-10(웨이브 1 마무리), v0.2는 2026-11-10(웨이브 1 T05), v0.1은 2026-11-09 |
 | 작성 | 디자인팀 · 레벨 디자이너 |
 | 읽는 사람 | PM(검수), 디자인팀(빌드 스크립트 작성), 개발팀(광석 서비스·상인·곡괭이 연결), UI/UX 디자이너 |
 | 단계 | 1주 차 프로토타입 → 게이트 '15분 테스트'(5명 중 이탈 0) |
@@ -506,6 +506,7 @@ UI/UX 스펙 §7.2가 존 1에 요청한 태그와 계획 4.2의 표를 합쳤�
 | `GuideMarker` ×4 | 투명 파트 1×1×1 | ZoneData `Markers` — `ZoneEntrance` (0, 0.9, -38), `TutorialNode` (31, 0.52, -54), `GuideMid` (0, 0.52, -159), `GuideDeep` (0, 0.52, -264) | `Zone`, `Key` | 서버: 안내 폴백 좌표, 거리 기준점 |
 | `Socket` ×4 | 투명 파트 | ZoneData `Sockets` (§2.7 표) | `Kind`, `Phase`, `Replaces`, `Index`, `Phase2Action` | 2단계 빌드 |
 | `Ground` / `Cliff` / `Structure` | 충돌 파트 | `Workspace.Zone1.*` | — | `MovementGuard` 겹침 검사, BootCheck |
+| `Cache` | 숨은 상자 Model 4(`PrimaryPart = Chest`, Atomic) | `Workspace.Zone1.Secrets.<CacheId>` | `CacheId` = `OakBack`·`NorthEastLedge`·`MidWestShoulder`·`SpireBack` | 서버: ExploreService(Z5a) |
 | `BarrierOnly` | 투명 벽 11(울타리 뒤 2 + 키오스크 9) | `Workspace.Zone1.Cliffs.Barriers`, `Workspace.Zone1.Plaza.Kiosk.Booth` | — | BootCheck(CanQuery 계약 예외) |
 | (태그 없음) | 구조 지점 44개(끼임 규칙) | ZoneData `Rescue` — 이름 `R_<구간>_<k>`(구간 = `Entrance`·`Mid`·`Deep`, 길 위 20), `R_<패치 id>_Edge`(활성 패치 24) | `Zone = 1` | 서버(끼임 규칙. 길 위 + 패치마다 길 쪽 가장자리 1개로 활성 노드 192개 모두 반경 30 안에 1개 이상, PF-52) |
 
@@ -646,7 +647,7 @@ end
 |---|---|
 | 등급 굴림 | **깨져서 다시 나올 때마다 다시 굴린다.** 리스폰 시간은 방금 깨진 노드의 등급 시간(일반 15 / 고급 30 / 희귀 60초)을 **깨진 순간부터** 센다 |
 | 깨진 노드 | 깨져도 **0.35초** 동안 남긴다(`Hp = 0`, `Broken = true`). 클라이언트가 이 시간에 깨짐 연출을 한다. 그 뒤 서버가 제거 |
-| 런타임 노드 | 태그 **`OreNode`**(계획 2장), 위치 `Workspace.Nodes`(서버가 만든다), 어트리뷰트 `NodeId`(숫자, 1부터 늘고 재사용 없음) `OreId`(string `"Stone"`/`"Coal"`/`"Copper"`) `Grade`(1~3) `Zone` `Band` `Hp` `MaxHp` `Weight`(kg) `Broken`(bool) (+ Studio 전용 `SpawnKey`). 템플릿 자체의 속성 `Width`, `HalfHeight`는 UI가 읽는다 |
+| 런타임 노드 | 태그 **`OreNode`**(계획 2장), 위치 `Workspace.Nodes`(서버가 만든다), 어트리뷰트 `NodeId`(숫자, 1부터 늘고 재사용 없음) `OreId`(string `"Stone"`/`"Coal"`/`"Copper"`) `Grade`(1~3) `Zone` `Band` `Hp` `MaxHp` `Weight`(kg) `Broken`(bool) (+ Studio 전용 `SpawnKey`). 노드 복제본에는 템플릿 전용 속성(`Width`·`HalfHeight`·`Variant`)을 남기지 않는다. UI는 이 셋을 읽지 않고 노드 경계 상자로 위치를 잡는다 |
 | 읽기 전용 | 서버·클라이언트 모두 `OreSpawn` 파트를 바꾸지 않는다. 지점을 늘리려면 **파트를 추가하고 태그를 붙이는 것**이 전부다(코드 수정 없음) |
 | 스트리밍 | `StreamingEnabled = true`이면 클라이언트는 근처 노드만 본다. 노드 모델은 `ModelStreamingMode = Atomic`. 클라이언트 코드는 `OreNode`가 없을 때를 견뎌야 한다 |
 
@@ -734,7 +735,7 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 
 실제 폭은 웨이브 2a 검수가 잰 값이다. 속성 `Width`(2.8 / 3.0 / 3.4)는 이름값이고, 실제 폭은 그보다 크지만 UI 대상 링의 지름(`Width` + 2) 안에 들어온다.
 
-`HalfHeight` 기준으로 놓는 HP 바는 실제 꼭대기와 0.03~0.37 어긋난다(꼭대기 위 1스터드 이상이라 괜찮다).
+HP 바는 노드 경계 상자 윗면 + 1.4에 놓으므로 실제 꼭대기와 어긋나지 않는다(템플릿 `HalfHeight`는 UI가 읽지 않는다).
 
 **디브리·먼지 색**
 
@@ -750,7 +751,7 @@ Ore_Stone_V1 (Model, PrimaryPart = Base, ModelStreamingMode = Atomic)
 
 #### 3.5.1 HP 바 자리 (UI 스펙과 맞춘 약속)
 
-- 빌보드 하나를 재사용해 **내 현재 대상**에만 붙인다. 노드마다 GUI를 만들지 않는다(UI 스펙 §5.4). `Adornee = 노드 모델`, `StudsOffsetWorldSpace = (0, 노드 반높이 + 1.4, 0)`. **노드 반높이 = 템플릿 속성 `HalfHeight`**(돌 1.05, 석탄 1.3, 구리 1.8), 그러므로 바(중심)는 노드 꼭대기 위 1.4스터드에 뜬다.
+- 빌보드 하나를 재사용해 **내 현재 대상**에만 붙인다. 노드마다 GUI를 만들지 않는다(UI 스펙 §5.4). `Adornee` = `Workspace.ClientFx`의 닻 파트 `NodeHpAnchor`(노드 경계 상자 윗면 + 1.4에 놓는다). 그러므로 바(중심)는 노드 꼭대기 위 1.4스터드에 뜬다.
 - 한 방에 깨지는 노드(`hits = 1`)는 바가 필요 없다(첫 타격에 사라짐). UI는 HP가 가득이면 즉시 숨기므로 그대로 둔다.
 - 다른 플레이어가 캐는 노드는 바를 보이지 않는다(내 대상만). 대신 노드의 흔들림·칩으로 '누가 캐고 있다'는 것은 보인다(§3.5.3).
 - 노드 폭 `Width`는 UI의 대상 링(P1)이 '노드 너비 + 2'로 쓴다.
@@ -1045,6 +1046,7 @@ departments/design/build/
  ├ data/zone1_layout.luau        폴리곤, 길, 패치 표, 구조 지점 (zone1_layout_check.py --lua 로 생성)
  ├ 05_zonedata.luau  10_ground.luau  20_cliffs.luau  30_plaza.luau  60_ore_spawns.luau     (웨이브 1 T05)
  ├ 40_landmarks.luau  50_props.luau  90_lighting.luau                                      (T09)
+ ├ 45_secrets.luau               숨은 상자 4 + 가림 바위 + 바위 턱·디딤돌                  (웨이브 3 Z5b)
  ├ 70_ore_templates.luau  80_tools_pickaxe.luau                                            (T08)
  ├ 99_validate.luau              예산·계약 검사 (결과를 출력만 한다)
  └ tools/zone1_layout_check.py   패치·노드·구조 지점 계산과 검증
@@ -1057,6 +1059,7 @@ departments/design/build/
 | `20_cliffs` | 콜라이더 86(조각 70 + 볼록 모서리 16), 면 장식 140, 모자 70, 투명 벽 2 | `Zone1/Cliffs` | 296 + 2 | 없음(산술) |
 | `30_plaza` | 광장·장터 바닥, 아치+타워, 키오스크+상인, 깊이 안내판, 화단, 귀환 제단, 임시 가판+Keeper, 포탈 2 자리표시, 공사 울타리, 키오스크 투명 벽 9, SpawnLocation 색·태그·속성·Decal 삭제 | `Plaza`, `TempPhase1` | 84 + 88 = 172 (+ 투명 벽 9) | 없음 |
 | `40_landmarks` | 바위 문, 수정 문, 수정 첨탑(+광장), 큰 참나무 | `Landmarks` | 66 | 없음 |
+| `45_secrets` | 숨은 상자 4(상자마다 10부품) + 가림 바위 6 + 바위 턱 1 + 디딤돌 4 | `Secrets` | 51부품(인스턴스 69) | 없음(산술) |
 | `50_props` | 나무 30, 소나무 20, 덤불 24, 풀 30, 꽃 30, 바위 20, 수레 2, 상자·통 6, 심층 수정 10, 절벽 위 소나무 10 (182개) | `Props` | 572 | 1501~1510 (종류 순번, 아래) |
 | `60_ore_spawns` | OreSpawn 192(+ TempReserve 16, 태그 없음) | `OreSpawns` | 208 (투명 마커) | **없음(산술)** |
 | `70_ore_templates` | `Ore_<OreId>_V1~3` 9개 (OreId = Stone, Coal, Copper) | `ServerStorage/Assets/Ores` | 9 모델 | 없음 |
@@ -1086,6 +1089,24 @@ departments/design/build/
 - 자리를 정하는 우선순위는 시드 순번과 따로다(수레·상자 먼저 → 수정 → 절벽 소나무 → 나무 → 소나무 → 바위 → 덤불 → 풀 → 꽃). 앞선 종류가 먼저 자리를 잡는다.
 - 웨이브 2c(W2-35)에서 넣은 규칙 네 가지: (1) 절벽 위 소나무는 `Cliffs.Caps` 모자 위에서 자리를 고르고, 그 자리를 덮는 `Cliffs` 부품(모자·콜라이더 포함) 가운데 가장 높은 윗면에 세운다. (2) 나무·소나무의 잎 발자국은 모든 `OreSpawn`에서 수평 2.5 이상 뗀다(HP 바가 잎에 가리지 않게). (3) 문 중심 (0, -123)·(0, -211) 반경 18 안에는 나무·소나무를 두지 않는다(기둥이 보이게). (4) 풀·꽃의 길 중심선 여유는 9.5다.
 - 구역별 개수, 재실행 해시, 최소 거리 실측은 다시 만들면 바뀔 수 있어 여기에 옮기지 않는다. 부록 파일 `zone1-level-design-t09.md`와 `build/README.md`에 있다.
+
+**숨은 상자 키트(`45_secrets`, 웨이브 3 Z5b)** (웨이브 4a에 부록 `zone1-level-design-z5.md`의 요약을 합쳤다)
+
+`Workspace.Zone1.Secrets`(Folder, 속성 `BuildKit = "45_secrets"`) 아래에 상자 Model 4(태그 `Cache`, 속성 `CacheId`, `PrimaryPart = Chest`, Atomic)와 가림 바위, 바위 턱, 디딤돌을 만든다. 좌표는 (x, z)이고 모두 `PlayArea` 안이다. 상자는 Z5a(`ExploreService`)가 프롬프트를 붙이기 전까지 보이기만 하고 열리지 않는다.
+
+| `CacheId` | 자리 | 설명 |
+|---|---|---|
+| `OakBack` | (-74, -22) | 큰 참나무(`Landmarks.GreatOak`) 뒤, 입구 구역 서쪽 끝. 바위 2개가 동쪽 시선을 가린다 |
+| `NorthEastLedge` | (78, -100) | 동쪽 절벽 앞 바위 턱 위(윗면 5.00). 서쪽 디딤돌 4개로 오른다. 바위 1개가 남서쪽 시선을 가린다 |
+| `MidWestShoulder` | (-58, -186) | 중층 서쪽 어깨. 바위 2개가 길 쪽 시선을 가린다 |
+| `SpireBack` | (-2.5, -318) | 수정 첨탑 뒤(웨이브 4a에 (0, -318)에서 옮김, W4-11). 가림 바위 `Rock1`은 (-7.0, -314.5)로 같이 옮겼다 |
+
+- **상자 구조**: 상자 하나는 10부품이다(`Chest` 1, `Lid`(`LidTop`·`LidRidge`) 2, `Glint1`·`Glint2` 2, `Deco1`~`Deco5` 5). 뚜껑은 뒤쪽 경첩 선에서 X축으로 -105도 돌리면 열린다. 상자 모양은 구현이 정한 값이라 부록 2·4장이 원본이다.
+- **거리 기준**: 노드 8 이상과 길 중심선 12 이상은 수평(XZ) 거리이고, 소품·랜드마크 반경 3 안 0은 상자와 디딤돌 중심에서 3차원으로 회전한 경계 상자까지 잰다. 절벽 면 장식(`Cliffs.Faces`)은 분리축 간격 > 0으로 따로 잰다(SpireBack의 기대값과 새 해시는 `build/README.md` 웨이브 4a 절).
+- **물리**: 상자·뚜껑·장식·바위는 `Anchored`, 충돌·질의·접촉이 꺼진 장식이다(`Script`·`ProximityPrompt` 없음). 바위 턱과 디딤돌만 `CanCollide`·`CanQuery`에 태그 `Ground`다.
+- **바위 턱과 디딤돌**: 턱 `Ledge`(10 × 4.6 × 8, 윗면 5.00)와 디딤돌 `Step1`~`Step4`(x 59·63·67·71, 윗면 1.3·2.3·3.3·4.2)로 `NorthEastLedge_Steps` 폴더에 둔다. 윗면 사슬 한 칸은 모두 1.0 이하라 걸어서도 오른다.
+- **부품 수**: 51부품(상자 40 + 가림 바위 6 + 턱·디딤돌 5), 인스턴스 69, Neon 8(`Glint`). 값과 해시 서명은 `build/README.md`가 원본이다.
+- 자세한 구조·턱·디딤돌 표는 부록 `zone1-level-design-z5.md`가 원본이다.
 
 **규칙**
 
@@ -1190,7 +1211,7 @@ departments/design/build/
 | 깊이 칩 경계 90 / 185스터드 (§5.10.4, §12-8) | **85 / 173으로 바꾸기를 제안**. 문의 위치(바위 문 85, 수정 문 173)에 맞춰야 칩이 눈에 보이는 문과 같이 바뀐다. 모든 노드는 이 경계로도 올바른 구역에 분류된다(85 미만 입구 최대 73, 85~173 중층 105~140, 173 초과 심층 205~). 경계 값은 Config가 가진다(85/173, 계획 2장). 정확한 판정이 필요하면 `BandZone` 태그 볼륨(§2.8)을 쓴다 |
 | 월드 태그 `OreNode` `Merchant` `ZoneEntrance` `TutorialNode` `GuideDeep` (§7.2) | 모두 §2.8에 위치·속성과 함께 정했다(계획 4.2). `ZoneEntrance`·`TutorialNode`·`GuideDeep`는 ZoneData의 `GuideMarker`(속성 `Key`)다. 추가로 `Portal`(포탈 2), `ShopStall`, `MapRoot`, `PlayArea`, `BandZone`, `PlaceZone`, `Socket` |
 | 노드 어트리뷰트 `NodeId` `OreId` `Grade(1~3)` `Hp` `MaxHp` `Weight` | 계약에 그대로 넣었다(§3.3). `OreId` 값은 `"Stone"`/`"Coal"`/`"Copper"` 제안, `Grade`는 숫자 1~3(스폰의 강제 등급 `Grade`도 같은 타입) |
-| HP 바 = 노드 반높이 + 1.4 (§5.4) | 템플릿 속성 `HalfHeight`(1.05 / 1.3 / 1.8)와 `Width`(2.8 / 3.0 / 3.4)를 제공 |
+| HP 바 = 노드 경계 상자 윗면 + 1.4 (§5.4) | 템플릿 속성 `HalfHeight`·`Width`는 템플릿에만 남는다(UI는 읽지 않는다) |
 | `World_GuideBeacon` 원기둥 지름 4 × 높이 70 (§5.5.2) | 클라이언트가 만든다. 상인(키오스크) 바닥 (0, 0.8, -38)·`GuideDeep` (0, 0.52, -264)에 선다. 비콘(지름 4)은 키오스크 중앙, 게이트 타워는 동쪽 (14, -26)이라 서로 가리지 않는다 |
 | `World_MerchantTag` 이름표, 영수증 머리 위 +4 (§5.6) | 상인 NPC 키 5.8 → 머리 높이 6.3. 지붕(7.3) 위로 UI가 뜬다. `AlwaysOnTop = true`이어야 지붕에 안 가린다 |
 | 월드 툰 외곽선 `Highlight` 전제 (§3) | **정적 월드에는 쓰지 않는다**(§5.1). NPC 2명만. PM 확인 필요 |
@@ -1647,6 +1668,7 @@ ArtReference는 Studio를 다시 열었을 때 한때 비어 보였다(이후 �
 | 2026-11-14 | v0.2.3 | 웨이브 2c(PM 결정 W2-27~W2-35, 웨이브 2a 실측 반영). 머리·상태: T08·T09가 만들었다고 고침. 예산 약 1,240 → 실측 1,176(숨은 상자 포함 약 1,226), Neon 21, 정적 `SurfaceGui` 10, 그림자 켠 부품 135. §2.6: 첨탑 앞 광장 윗면 0.52 → 바깥 0.56·안쪽 0.60(W2-31), 랜드마크 실측(66부품, 높이 기준, 충돌 12블록, 간판 `StringKey`). §3.4: 구리 맥 색 → (240,85,20)·(255,140,60)(W2-30. 앞의 값은 노랗게 보였다), 실제 폭 열, 석탄 `Shine1`·`Shine2` 승인(W2-27·W2-28). §4: 손잡이 감김 부품 Cylinder → Block(W2-29. 사각 자루 모서리가 원통 밖으로 보였다), 머리 폭 실측(+1.13, ±1.27), 앞뒤는 T10이 Play에서 확인(W2-38). §5.1 팔레트 구리 두 값. §5.2 `Technology`는 스크립트로 읽고 쓸 수 없어 `LightingStyle` Soft가 ShadowMap에 해당(W2-11), 26개 값 적용 확인. §6.3 소품 종류별 표와 규칙 요약(W2-35 네 규칙 포함). PM 검수 뒤 글 여섯 곳을 맞췄다(상태 문장, §4.2 `Grip` 치수, §6.1 최악 합계, §6.2 그림자 수, §6.3 규칙 (1), §9 질문 3) |
 | 2026-11-14 | v0.2.4 | 웨이브 2d(PM 6차 결정 W2-49~W2-51·W2-54, T10 화면 결함 가운데 디자인 몫). §2.3.2: 키오스크 투명 벽 9개(`Booth` 안 `Barrier_Wall1~8` + `Barrier_Lid`, `BarrierOnly`)와 틈이 없는 까닭·계산을 더했다(W2-51). §2.5·§2.8·§6.1~6.3: 투명 벽 수 2 → 11(울타리 뒤 2 + 키오스크 9)과 태그 표 자리. §3.4·§5.1: 구리 끝 `OreCopperTip` (255,140,60) → (255,100,30)(W2-50). §4.1·§4.2: 곡괭이 축을 T10 실측에 맞게 고쳤다(머리 위, 긴 날 `ArmB`(-z)가 앞, 짧은 녹슨 날 `ArmF`(+z)가 몸 쪽, 자루 앞으로 약 28도. 모양·`Grip`은 그대로, W2-54). 설정 패널 치수(W2-49)는 UI 스펙 §5.9에 있다. |
 | 2026-11-15 | v0.2.5 | 웨이브 3 디자인 묶음(PM 결정 W2-56·W3-51). §2.3.2: 키오스크 투명 벽 `Barrier_Wall1~8`의 윗면을 8.15 → 13.2로 올려(크기 0.9×4.6×2.7 → 0.9×9.65×2.7, 중심 월드 y 5.85 → 8.375) 벽 위와 지붕 위에 올라서지 못하게 했다. 뚜껑은 그대로(윗면 8.15, 벽 윗면 − 4 이하). 식(벽 윗면 ≥ 가까운 설 수 있는 가장 높은 면 + 점프 실측 8.8 + 2)과 지붕 위 설명을 고쳤고 `99_validate` 키오스크 행(식 계산)·`tools/kiosk_leak_check.luau`(격자 윗면 15.0)를 같이 고쳤다. 숨은 상자 4개(Z5b, `45_secrets`)의 설명은 부록 파일 `zone1-level-design-z5.md`에 있다(PM이 웨이브 끝에 §6.3으로 합친다). |
+| 2026-11-21 | v0.2.6 | 웨이브 4a DOC(W4-12, 코드에 맞춤). HP 바는 노드 경계 상자 윗면 + 1.4의 닻 파트(`NodeHpAnchor`)에 붙고 UI는 템플릿 `HalfHeight`·`Width`·`Variant`를 읽지 않는다(§3.3 런타임 노드 줄, §3.4·§3.5.1 HP 바 문장, §8.1 표). §2.8 태그 표에 `Cache` 행. §6.3 키트 그림·표에 `45_secrets`와 '숨은 상자 키트' 요약(부록 `zone1-level-design-z5.md` 요약 합침, 부록 파일은 남김). `SpireBack` 상자 (-2.5, -318), 가림 바위 `Rock1` (-7.0, -314.5)(W4-11). 새 해시는 `build/README.md`. §2.3.2 점프 거리 문장은 T18 K8-02 뒤에 고친다 |
 
 **근거**
 

@@ -12,7 +12,7 @@
 --   뚜껑 열기: Lid:PivotTo(Lid:GetPivot() * CFrame.Angles(math.rad(-105), 0, 0)) = 피벗 X축이 경첩 축이고, -105도로 돌리면 앞쪽이 위로 열린다.
 --   PromptAttachment 월드 위치 = Lid 경계 상자 중심 + (0, 1.5, 0) (상자 바닥 + 3.4). Glint1 = Lid 경계 상자 중심 + (0, 3.0, 0), Glint2 = + (0.5, 3.8, 0).
 --   서버는 상자 위치를 Cache:GetPivot() 으로 읽는다(= Chest 중심. Chest.PivotOffset 은 기본이다).
--- 자리(W3-50, x z): OakBack (-74, -22) 바닥 0.40 / NorthEastLedge (78, -100) 바닥 5.00(턱 윗면) / MidWestShoulder (-58, -186) 바닥 0.40 / SpireBack (0, -318) 바닥 0.56(첨탑 앞 광장 바깥 판 윗면).
+-- 자리(W3-50, x z): OakBack (-74, -22) 바닥 0.40 / NorthEastLedge (78, -100) 바닥 5.00(턱 윗면) / MidWestShoulder (-58, -186) 바닥 0.40 / SpireBack (-2.5, -318) 바닥 0.56(첨탑 앞 광장 바깥 판 윗면).
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 Edit 모드에서 실행. ARGS.snap = true 이면 만들지 않고 snapshot 해시만 돌려준다.
 -- 웨이브 3(W3-01): 새 폴더를 DataModel 밖에서 다 만든 뒤 옛 Secrets 를 지우고 새 폴더를 붙이는 일을 양보 없이 한 번에 한다.
 
@@ -40,7 +40,7 @@ local CACHES = {
 	{ id = "OakBack", x = -74, z = -22, y0 = 0.40, front = 70, body = "Wood", lid = "WoodLight", ridge = "Wood", strap = "Iron", plate = "Gold", trim = "WoodDark" },
 	{ id = "NorthEastLedge", x = 78, z = -100, y0 = 5.00, front = 285, body = "Brown", lid = "WoodLight", ridge = "Brown", strap = "Steel", plate = "Gold", trim = "WoodDark" },
 	{ id = "MidWestShoulder", x = -58, z = -186, y0 = 0.40, front = 75, body = "WoodDark", lid = "Wood", ridge = "WoodDark", strap = "Gold", plate = "Red", trim = "Wood" },
-	{ id = "SpireBack", x = 0, z = -318, y0 = 0.56, front = 0, body = "StoneDark", lid = "StoneLight", ridge = "StoneDark", strap = "Crystal", plate = "CrystalTip", trim = "CliffDeepC" },
+	{ id = "SpireBack", x = -2.5, z = -318, y0 = 0.56, front = 0, body = "StoneDark", lid = "StoneLight", ridge = "StoneDark", strap = "Crystal", plate = "CrystalTip", trim = "CliffDeepC" },
 }
 
 local chestInfo = {}
@@ -91,7 +91,7 @@ local ROCKS = {
 		{ "Rock2", -54.5, -190.5, V(3.2, 2.2, 2.8), -25, 5, 5, "CliffMidB", 0.40 },
 	},
 	SpireBack = {
-		{ "Rock1", -4.5, -314.5, V(3.6, 2.4, 3.0), 20, 5, -5, "CliffDeepB", 0.56 },
+		{ "Rock1", -7.0, -314.5, V(3.6, 2.4, 3.0), 20, 5, -5, "CliffDeepB", 0.56 },
 	},
 }
 for _, c in ipairs(CACHES) do

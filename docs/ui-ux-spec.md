@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | v0.2 (2026-11-10) |
+| 버전 | v0.2.1 (2026-11-21, 웨이브 4a) |
 | 작성 | 디자인팀 · UI/UX 디자이너 |
 | 읽는 사람 | 개발팀(클라이언트 컨트롤러), 디자인팀(UI 빌드 스크립트), PM(검수) |
 | 단계 | 1주 차 프로토타입 → 게이트 '15분 테스트'(5명 중 이탈 0) |
@@ -167,7 +167,7 @@
 9. UIScale은 자식의 `UIStroke` 두께와 `UICorner` 반지름도 같이 키운다(공식 설명). 외곽선 3dp는 어떤 `s`에서도 같은 비율이다.
 
 ```lua
--- ReplicatedStorage.Shared.UI.UIScaler (T16이 만든다)
+-- ReplicatedStorage.Shared.UI.UIScaler (T16이 만든다. 공개 함수는 compute·bind·current·refresh)
 local function computeScale(viewportY: number, inputMode: string, userScale: number): number
 	local s
 	if inputMode == "Touch" then
@@ -179,7 +179,8 @@ local function computeScale(viewportY: number, inputMode: string, userScale: num
 end
 
 function UIScaler.refresh()                           -- 호출 시점: 등록 직후, ViewportSize 변경, 입력 모드 변경, 설정 변경
-	local s = computeScale(workspace.CurrentCamera.ViewportSize.Y, UIState.inputMode, UIState.userScale)
+	-- 입력 모드와 사용자 배율은 UIScaler.bind(source)로 받은 source에서 읽는다(source = { get, changed }, UIScaler.luau 머리 주석)
+	local s = computeScale(workspace.CurrentCamera.ViewportSize.Y, source.get("inputMode"), source.get("userScale"))
 	for canvas, uiScale in canvases do
 		uiScale.Scale = s
 		canvas.Size = UDim2.fromScale(1 / s, 1 / s)
@@ -454,6 +455,8 @@ UI 코드는 `Sfx.play(key)`만 부른다. 에셋 ID는 `Client.Core.Sfx`(T04)�
 | `bag_add` | 광석이 가방에 들어옴 | 작게 |
 | `goal_done` | 목표 달성 | 짧은 팡파르 |
 | `swing` `hit` `break` `break_one` | 채굴 연출(개발·아트) | `break_one`은 '한 방 컷'을 강조하는 소리(기획안 요구) |
+
+등록한 쪽: T15 `swing`·`hit`·`break`·`break_one`·`bag_add`, T16 `sell_cha`·`bag_full`·`ui_click`·`ui_open`·`ui_close`·`ui_deny`·`ui_tick`·`goal_done`, T17 `ui_buy`.
 
 ### 3.8 취향 점검표 (Taste)
 
@@ -769,26 +772,32 @@ ActionButton (Frame, 원형, 104×104, AnchorPoint (0.5,0.5), 위치는 TouchLay
 
 ```
 World_NodeHp (BillboardGui, PlayerGui 직속, Size (0,120,0,44), AlwaysOnTop = true, MaxDistance = 40,
-              StudsOffsetWorldSpace = (0, 노드 반높이 + 1.4, 0), Active = false)
-├─ Scale       UIScale (UIScaler 등록)
-├─ NameChip    Plate Navy, 높이 20, 자동 폭
-│   ├─ GradeDot  원 10dp, 희귀도 색 + Ink 2dp
-│   └─ NameLabel Bold 12 White
-└─ HpTrack     NavyDeep + Ink 2dp, 96×12, 최대 모서리
-    ├─ Trail   RedLight, 0.25초 늦게 따라온다
-    ├─ Fill    Red + Gloss
-    └─ Flash   White, 투명 1 (타격 때 0.08초)
+              LightInfluence = 0, Active = false,
+              Adornee = Workspace.ClientFx의 닻 파트 NodeHpAnchor(노드 경계 상자 윗면 + 1.4에 놓는다))
+├─ Scale       UIScale (BillboardGui 직계, UIScaler가 쓴다)
+└─ Root        Frame 120×44 (오프셋 크기, 가운데 기준)
+    ├─ Pop       UIScale (PopIn 0.85→1·PopOut 1→0.92용. 이름이 Scale이 아니라 UIScaler가 값을 쓰지 않는다)
+    ├─ NameChip  Plate Navy, 높이 20, 자동 폭
+    │   ├─ GradeDot  원 10dp, 희귀도 색 + Ink 2dp
+    │   └─ NameLabel Bold 12 White
+    ├─ HpTrack   NavyDeep + Ink 2dp, 96×12, 최대 모서리
+    │   ├─ Trail   RedLight, 0.25초 늦게 따라온다
+    │   ├─ Fill    Red + Gloss
+    │   └─ Flash   White, 투명 1 (타격 때 0.08초)
+    └─ HeavyChip 자리 부족 칩(Plate Red, 기본 숨김)
 ```
 
 | 상황 | 동작 |
 |---|---|
-| 대상 지정 | `Adornee` = 노드, `Hp/MaxHp`로 채움, `PopIn` 0.12초 |
+| 대상 지정 | `Adornee` = 닻 파트(노드 위 1.4)를 그 노드로 옮겨 붙임, `Hp/MaxHp`로 채움, `PopIn` 0.12초 |
 | 타격(`MineHit`: `nodeId`, `damage`, `hpAfter`, `byUserId`. 유실돼도 되는 연출용이고 HP 바의 원본은 노드 속성 `Hp`) | `Fill` 목표값 갱신(`BarFill`), `Flash`, `Trail`이 따라옴, 데미지 숫자 |
 | 깨짐(`NodeBroken`) | `Fill` = 0, 전체 흰 번쩍 0.08초, 0.15초 페이드 후 `Adornee` 해제 |
 | 대상 해제 | HP가 가득이면 즉시 숨김, 깎여 있으면 1.5초 유지 후 `PopOut` |
 | 다른 플레이어가 캐는 노드 | 표시하지 않는다(내 대상만) |
 
 **떠오르는 숫자** (`World_FloatText` 풀 8개)
+
+BillboardGui 180×70(`MaxDistance` 90) 직계 `Scale` + `Root`(Frame 180×70, 가운데 기준) 아래 `Main`·`Sub`, 닻 파트 `FloatAnchor` 8개(`Workspace.ClientFx`).
 
 | 종류 | 글자 | 스타일 | 연출 |
 |---|---|---|---|
@@ -830,7 +839,7 @@ ToastBanner (Plate Red, 240×76)
 
 | 층 | 인스턴스 | 규격 | 언제 |
 |---|---|---|---|
-| 핀 | `World_GuidePin` (BillboardGui, `Adornee` = 목표) | 56×72dp: `Pin` 36 + 이름 칩(Bold 12) + 거리(Caption 12). `AlwaysOnTop = true`, `MaxDistance = math.huge`. 위아래 ±6dp, 0.8초 Sine 흔들림 | 안내 대상이 있는 동안 |
+| 핀 | `World_GuidePin` (BillboardGui, `Adornee` = 목표) | 120×72dp: `Pin` 36 + 이름 칩(Bold 12, 폭 96) + 거리(Caption 12). `AlwaysOnTop = true`, `MaxDistance = math.huge`. 위아래 ±6dp, 0.8초 Sine 흔들림 | 안내 대상이 있는 동안 |
 | 비콘 | `World_GuideBeacon` (클라이언트가 만드는 Part) | 원기둥 지름 4 × 높이 70스터드, Neon, 색 = 안내 종류 색, 투명도 0.55↔0.70 맥동 1.2초(LowFx는 정적 0.65). `CanCollide/CanQuery/CanTouch = false`, `CastShadow = false`. 목표 바닥에 세운다 | 상인·포탈처럼 멀리서 보여야 하는 목표. 거리 ≤ 14스터드면 숨긴다 |
 | 가장자리 화살표 | `HudFx.Canvas.EdgeArrow` | `Pin` 모양 44×44 + 거리 라벨(Caption 12). 허용 영역(§4.1)의 경계에 붙고 목표 쪽으로 회전 | 목표가 화면 밖이거나 카메라 뒤일 때만 |
 
@@ -877,7 +886,7 @@ end
 - 상인은 월드 태그 `Merchant`(모델 위치 `GetPivot()`로 잰다). 사거리는 `Config.Play.Sell.rangeStuds`(공개 12스터드)이고, 서버는 여유를 더해 다시 검증한다(여유 값은 서버 전용).
 - 터치: ActionButton 판매 모드(§5.3.2). PC: 하단 키 칩 `[E] 판매 +21`(`KeyHint` 재사용). 패드: `[X] 판매 +21`.
 - 미리보기 금액은 서버가 계산해 주는 `BagValue`(보너스 포함)를 쓴다. UI가 직접 곱하지 않는다.
-- 빈 가방이면 판매 모드가 되지 않는다(상인 앞에서도 채굴 모드). PC `E`·패드 `X`로 판매를 요청해 `Empty`가 오면 `Shake` + 토스트 `toast.nothing_to_sell`.
+- 빈 가방이면 판매 모드가 되지 않는다(상인 앞에서도 채굴 모드). 빈 가방으로 PC `E`·패드 `X`를 누르면 서버에 보내지 않고 로컬에서 `Shake` + 토스트 `toast.nothing_to_sell`로 처리한다(`ActionController`, 쿨다운 3초).
 - 요청한 뒤 0.5초는 버튼을 잠근다(중복 요청 방지). **판매 연출은 이동·채굴을 막지 않는다.**
 
 #### 5.6.2 상인 이름표 `World_MerchantTag`
@@ -888,12 +897,17 @@ end
 #### 5.6.3 영수증 `World_SellReceipt` (T16 `SellReceipt`)
 
 ```
-World_SellReceipt (BillboardGui, 상인 머리 위 +4스터드, Size (0,200,0,160), AlwaysOnTop = true, Active = false)
-└─ Card (Plate Navy, AnchorPoint (0.5,1), Position (0.5,0,1,0), Size (1,0,0,0), AutomaticSize = Y)
-    ├─ Header  TextLabel Bold 16 Gold  "판매 완료!"
-    ├─ Rows    UIListLayout. Row 템플릿: 왼쪽 "돌 ×7" (Bold 14 White), 오른쪽 "+7" (Display 14 Gold). 최대 4행, 넘치면 "외 N종"
-    └─ Total   TextLabel Display 28 Gold + 외곽선 + CoinIcon  "+21"
+World_SellReceipt (BillboardGui, 상인 머리 위 +4스터드, Size (0,240,0,200), AlwaysOnTop = true, Active = false)
+├─ Scale  UIScale
+└─ Root   CanvasGroup (1,1, 가운데 기준)
+    ├─ Pop   UIScale
+    └─ Card (Plate Navy, 폭 200 × 높이는 줄 수로 계산, AnchorPoint (0.5,1), Position (0.5,0,1,−20))
+        ├─ Header  TextLabel Bold 16 Gold  "판매 완료!"
+        ├─ Rows    Row 템플릿: 왼쪽 "돌 ×7" (Bold 14 White), 오른쪽 "+7" (Display 14 Gold). 최대 4행, 넘치면 "외 N종"
+        └─ Total   TextLabel Display 28 Gold + 외곽선 + CoinIcon  "+21"
 ```
+
+판은 카드 폭 200에 사방 투명 여백 20을 더한 240×200이고 카드 아래 끝이 판 아래에서 20 위다(외곽선 3과 합계 팝 1.3배가 잘리지 않게).
 
 타임라인(서버 응답이 도착한 시각 = 0):
 
@@ -1095,12 +1109,14 @@ ObjectiveCard (Plate Navy, 208×36 접힘 / 최대 136 펼침, Position (0,12, 0
 | 1 | `first_ore` | `obj.first_ore` | 돌 n/3 | `Stats.TotalOres ≥ 3` | `node`: 서버가 플레이어마다 가장 가까운 살아 있는 입구 돌을 계산(F4, 폴백 마커 `TutorialNode`). 핀 + 가장자리 화살표 | | 10 | 0분: 화살표가 입구의 돌을 가리킨다 |
 | 2 | `fill_bag` | `obj.fill_bag` | 가방 `BagKg/BagCapacity` | `Stats.BagFulls ≥ 1` | `none` | | 5 | 0~1분 |
 | 3 | `first_sell` | `obj.first_sell` | 없음 | `Stats.SalesCount ≥ 1` | `merchant`: 비콘 + 핀 + 화살표 | | 10 | 1분: 첫 판매 |
-| 4 | `buy_bag2` | `obj.buy_bag2` (천 가방) | 가격 칩 15 | `Gear.BagTier ≥ 2` | `shop`: 상점 버튼 배지 + 카드 `Next` | `Zones.TeaserPeak ≥ 60` | 10 | 1분: 천 가방 15코인 |
-| 5 | `buy_pick2` | `obj.buy_pick2` (돌 곡괭이) | 가격 칩 25 | `Gear.PickaxeTier ≥ 2` | `shop` | `Zones.TeaserPeak ≥ 80` | 15 | 2분: 돌 곡괭이 25코인 |
+| 4 | `buy_bag2` | `obj.buy_bag2` (천 가방) | 코인/가격 막대 | `Gear.BagTier ≥ 2` | `shop`: 상점 버튼 배지 + 카드 `Next` | `Zones.TeaserPeak ≥ 60` | 10 | 1분: 천 가방 15코인 |
+| 5 | `buy_pick2` | `obj.buy_pick2` (돌 곡괭이) | 코인/가격 막대 | `Gear.PickaxeTier ≥ 2` | `shop` | `Zones.TeaserPeak ≥ 80` | 15 | 2분: 돌 곡괭이 25코인 |
 | 6 | `one_hit` | `obj.one_hit` | 없음 | `Stats.OneHits ≥ 1` | `node`(입구 돌) | `Zones.TeaserPeak ≥ 80` | 10 | 2분: 돌이 한 방에 깨지는 첫 쾌감 |
-| 7 | `buy_bag3` | `obj.buy_bag3` (가죽 가방) | 가격 칩 80 | `Gear.BagTier ≥ 3` | `shop` | `Zones.TeaserPeak ≥ 160` | 20 | 8분: 가죽 가방 80코인 |
+| 7 | `buy_bag3` | `obj.buy_bag3` (가죽 가방) | 코인/가격 막대 | `Gear.BagTier ≥ 3` | `shop` | `Zones.TeaserPeak ≥ 160` | 20 | 8분: 가죽 가방 80코인 |
 | 8 | `deep_copper` | `obj.deep_copper` | 구리 n/3 | `Stats.OreCounts.Copper ≥ 3` | `node`(심층 구리, 폴백 마커 `GuideDeep`) | | 20 | 8분: 심층 구리 채광 퀘스트 |
 | 9 | `save_portal` | `obj.save_portal` (400) | 코인 n/400 | `Zones.TeaserPeak ≥ 400` | `portal`(포탈 2). 보조 줄: 숨은 보물 힌트(Z5 승인 시) | | 0 | 15분: 포탈 2 해금 400코인(총 Lv 10 조건은 2주 차) |
+
+진행 표시 칸은 `ObjectiveController`의 Row3가 `check.path`로 정한다: `Stats.TotalOres`·`Stats.OreCounts.*`·`Zones.TeaserPeak` = 진행 막대 현재/목표, `Stats.BagFulls` = 가방 kg 막대, `Gear.BagTier`·`Gear.PickaxeTier` = 코인/가격 막대, 그 밖 = `NextPreview`. 가격 칩 요소는 없다(W3-40).
 
 - 1주 차에 **없는** 단계: 5분의 '집·러닝머신·벤치프레스 안내, 기구 Lv2, 기구 속도 ×2 상품 노출', 0분의 '튜토리얼 펫', 15분의 '총 Lv 10 조건'. 모두 2주 차 이후 시스템이다.
 - 단계 9가 이 구간의 **저축 목표**다. 8분 이후 살 것이 없어지는 빈 구간을 400코인 모으기로 채운다. 달성하면 토스트 `toast.soon_zone`('다음 지역은 곧 열려요!')과 종료 카드가 뜬다(§12 질문 3).
@@ -1159,7 +1175,7 @@ Panel (Plate Cream, 폭 420 · 높이 = 캔버스 − 16, 최대 415. `SizeLimit
 │   ├─ Row_UiScale     분할 3칸  UI 크기 작게/보통/크게         Setting_UiScale 0/1/2
 │   ├─ Row_ButtonScale 분할 2칸  채굴 버튼 크기 보통/크게 (터치가 아니면 SettingsController가 숨김)   Setting_ButtonScale 0/1
 │   └─ Row_Music       토글   배경음악 (음악이 생길 때까지 Visible = false)   Setting_Music 0/1
-└─ Footer   28dp, Face 아래에 붙음: "빌드 v0.1 · 서버 ab12cd"  (Caption 12 GrayDeep, game.JobId 앞 6자 — 15분 테스트 기록과 대조용)
+└─ Footer   28dp, Face 아래에 붙음: "빌드 <PlaceVersion> · 서버 <JobId 앞 6자 또는 studio>"  (Caption 12 GrayDeep, 15분 테스트 기록과 대조용. Studio Play는 PlaceVersion 0)
 ```
 
 - **토글**: Plate 56×28 알약 + 원형 손잡이. 켬 Green, 끔 Gray. 탭하면 손잡이가 0.12초 이동한다. 행 전체(높이 48)가 히트 영역이다.
@@ -1201,6 +1217,7 @@ Panel (Plate Cream, 폭 420 · 높이 = 캔버스 − 16, 최대 415. `SizeLimit
 | `levelup`, `discover`, `stamp`, `chain`, `cache` | 종류별(카드 또는 작은 토스트) | 종류별 | 패키지 Z3·Z4·Z2·Z5 승인 시. `ToastController.registerRenderer(kind, fn)`로 패키지가 카드를 등록하고, 없으면 기본 토스트 |
 
 - 작은 토스트 240×36(Plate), 아이콘 16 + 텍스트 Bold 14 한 줄(말줄임). `SlideDown`, 2.2초 표시. 배너는 2.6초.
+- 칸 구조: `ToastStack`의 직계는 투명 Frame `Toast_<id>`(240 × 종류별 높이)이고 그 안에 CanvasGroup `Group`(Position (−16,−8), Size (1,32,1,16))이 내용을 가운데에 둔다(외곽선·배너 팝이 안 잘리게 사방 여백). 퇴장 페이드의 `GroupTransparency`는 `Group`에 건다.
 - **큐**: 동시에 최대 3개(배너 포함). 같은 키는 1.5초 안에 합친다(중복 제거). 우선순위는 `error` > `banner` > `goal` > `success` > `warn` > `info`. 더 높은 것이 오면 가장 오래된 낮은 것을 밀어낸다.
 - 서버가 보내는 일반 알림 `Notify(kind, key, params)`도 같은 큐를 쓴다.
 
@@ -1210,8 +1227,8 @@ Plate Gold 240×56: `Check` 아이콘 + '목표 달성!'(Label 16 Ink) + 보상 
 
 #### 5.10.3 로딩 화면 (`Loading`, P0)
 
-- 구성: 배경 Navy→NavyDeep `UIGradient`, 워드마크(§3.9), 스피너(`Coin` 아이콘이 팽이처럼 도는 연출: 가로 스케일 1→−1 반복 1.2초), 팁 한 줄(4개 순환, 3초 간격, Body 14 Slate), 아래에 `빌드 v0.1`(Caption).
-- **닫히는 조건**: `DataLoaded == true` + 캐릭터 스폰 + HUD 준비 완료 + 최소 표시 1.0초. 0.4초 페이드.
+- 구성: 배경 Navy→NavyDeep `UIGradient`, 워드마크(§3.9), 스피너(`Coin` 아이콘이 팽이처럼 도는 연출: 가로 스케일 1→−1 반복 1.2초), 팁 한 줄(4개 순환, 3초 간격, Body 14 Slate), 아래에 `빌드 <PlaceVersion> · 서버 <JobId 앞 6자 또는 studio>`(Caption. Studio Play는 PlaceVersion 0).
+- **닫히는 조건**: `DataLoaded == true` + 캐릭터 스폰 + 최소 표시 1.0초. 0.4초 페이드.
 - `Config.Play.Ui.loadingSlowSeconds`(10초)가 넘으면 `SlowLabel`에 `loading.slow` 문구를 띄운다. 저장 불러오기에 실패하면 서버가 `Kick`하고 메시지는 일반 문구 `kick.generic`이다(사유 비공개, 서버가 플레이어 언어로 `Strings.get`). `LoadingController`는 `Early = true`로 가장 먼저 시작한다.
 - 트리: `Backdrop`(Active) ─ `Wordmark`(`Line1`·`Line2`·`SubLabel`) · `Spinner` · `TipLabel` · `SlowLabel` · `VersionLabel`.
 - 로딩 중에는 입력을 받지 않는다(`Active = true`로 덮는다).
@@ -1296,6 +1313,7 @@ Toasts (ScreenGui, DisplayOrder 60)
 └─ Canvas ─ Scale
     └─ ToastStack                Frame, AnchorPoint (0.5,0), Position (0.5,0,0,122), 폭 240, 높이 자동,
                                  UIListLayout(세로, 가운데, 간격 6)
+        └─ Toast_<id>            Frame(투명, 240 × 템플릿 높이) ─ Group CanvasGroup(Position (−16,−8), Size (1,32,1,16))
 ```
 
 **ModalDim**
@@ -1381,10 +1399,10 @@ BillboardGui 안에도 `Scale`(UIScale)을 두고 `UIScaler`에 등록해 HUD와
 |---|---|---|---|---|
 | `Client.Main`, `Core.NetClient`, `Core.UIState`, `Core.Platform`, `Core.Sfx` | `Client` (T04) | (UI 없음) 컨트롤러 시작, 리모트 입출력, 입력 모드·모달·LowFx·로케일·배율·`actionMode`, 효과음 표 | | |
 | `UIScaler`, `TouchLayout` | `Shared.UI` (T16) | 모든 `Canvas`의 `Scale`, 터치 배치(점프 버튼 기준) | 뷰포트, `UIState` | |
-| `HudController` | `Controllers` (T16) | StatusBlock(`CoinPill`·`BagBar`·`SlowChip`), `MockBadge`, `DepthChip`, `SideMenu`·배지, `HudFx.FlyLayer`, `World_MerchantTag`, 백팩·체력바 끄기 | `Coins`, `BagKg`, `BagCapacity`, `BagFull`, `StrLv`, `PickaxeTier`, `BagTier`, `DataMode` | `ShopController.open`, `SettingsController.open`, `setActionChip` |
+| `HudController` | `Controllers` (T16) | StatusBlock(`CoinPill`·`BagBar`·`SlowChip`), `MockBadge`, `DepthChip`, `SideMenu`·배지, `HudFx.FlyLayer`, `World_MerchantTag`, 백팩·체력바 끄기 | `Coins`, `BagKg`, `BagCapacity`, `BagFull`, `StrLv`, `PickaxeTier`, `BagTier`, `DataMode` | `ShopController.open`, `ModalManager.open("Settings")`, `setActionChip` |
 | `ActionController` | `Controllers` (T16) | `ActionButton`(`HitArea` 입력의 유일한 소유자), `TouchHint`, `KeyHint`, `UIState.actionMode` | `BagFull`, `BagKg`, `BagValue`, `Merchant`·`ShopStall`까지 거리, `UIState` | `Sell`, `MiningInput.setHeld`, `ShopController.open` |
 | `MiningInput`, `TargetSelector`, `MiningController`, `MiningFeedback`, `NodeUi`, `DebrisPool` | `Controllers` (T15) | 채굴 입력·조준·연출, `World_NodeHp`·`World_FloatText`·`World_TargetRing`, `HudFx.ScreenFlash`, `ActionButton.Ring` | 노드 속성, `OneHitCount`, 이벤트 `MineHit`·`NodeBroken`·`MineState`·`OreGained` | `MineStart`, `MineStop` |
-| `GuideController` | `Controllers` (T16) | `World_GuidePin`, `World_GuideBeacon`, `HudFx.EdgeArrow` | `GuideKind`, `GuideTarget`, `BagFull`, `Setting_Guide` | `setOverride` |
+| `GuideController` | `Controllers` (T16) | `World_GuidePin`, `World_GuideBeacon`, `HudFx.EdgeArrow` | `GuideKind`, `GuideTarget`, `BagFull`, `UIState.guideOn`(설정 `Guide`의 속성 `Setting_Guide`를 `SettingsController`가 읽어 `UIState.guideOn`에 쓴다) | `setOverride` |
 | `ToastController`, `SellReceipt`, `LoadingController`, `FxStepper` | `Controllers` (T16) | `ToastStack`, `World_SellReceipt`, `Loading` 전체, 30Hz 공용 루프 | 이벤트 `Notify`·`SellResult`, `DataLoaded` | |
 | `ModalManager`, `ShopController`, `ObjectiveController`, `SettingsController` | `Controllers` (T17) | `Dimmer`('모달은 하나' 규칙), `Shop` 전체, `ObjectiveCard`, `Settings` 전체 | `Coins`, `PickaxeTier`, `BagTier`, `MaxZone`, `TutorialStep`·`TutorialProgress`·`TutorialRewardLeft`, `Setting_*`, `Config` | `ShopBuy`, `SettingsSet`, `GuideController.setOverride` |
 
@@ -1688,6 +1706,22 @@ Config.Play = {                                                                 
 
 ### 8.7 설정·로딩·서버 메시지
 
+**Core 키**(`Strings/Core.luau`: 로딩·킥·목표 건너뛰기)
+
+| 키 | 한국어 | English |
+|---|---|---|
+| `loading.title` | 광산을 여는 중… | Opening the mine… |
+| `loading.brand` | 심플 마이너 타이쿤 | Simple Miner Tycoon |
+| `loading.slow` | 이전 접속을 정리하는 중이에요. 잠시만 기다려 주세요 | Cleaning up your previous session. Please wait a moment |
+| `loading.tip.1` | 버튼을 꾹 누르면 곡괭이가 자동으로 휘둘러져요 | Hold to swing your pickaxe automatically |
+| `loading.tip.2` | 가방이 가득 차면 상인에게 가서 팔아요 | When your bag is full, sell to the merchant |
+| `loading.tip.3` | 곡괭이를 올리면 돌이 한 방에 깨져요 | Upgrade your pickaxe to smash rocks in one hit |
+| `loading.tip.4` | 깊이 들어갈수록 비싼 광석이 나와요 | Dig deeper for more valuable ore |
+| `kick.generic` | 접속이 종료됐어요. 잠시 뒤 다시 접속해 주세요. | You were disconnected. Please rejoin in a moment. |
+| `goal.skip` | 목표를 건너뛰었어요 | Goal skipped |
+
+**설정 키**(`Strings/Settings.luau`: `settings.*` 16개)
+
 | 키 | 한국어 | English |
 |---|---|---|
 | `settings.title` | 설정 | Settings |
@@ -1699,24 +1733,16 @@ Config.Play = {                                                                 
 | `settings.opt.small` | 작게 | Small |
 | `settings.opt.normal` | 보통 | Normal |
 | `settings.opt.large` | 크게 | Large |
-| `settings.button_size` | 채굴 버튼 크기 (보통·크게는 `settings.opt.*` 재사용) | Mine button size |
+| `settings.button_size` | 채굴 버튼 크기 | Mine button size |
 | `settings.language` | 언어 | Language |
 | `settings.language.auto` | 자동 | Auto |
 | `settings.language.ko` | 한국어 | 한국어 |
 | `settings.language.en` | English | English |
 | `settings.guide` | 길 안내 표시 | Show guide arrows |
 | `settings.version` | 빌드 {ver} · 서버 {id} | Build {ver} · Server {id} |
-| `loading.title` | 광산을 여는 중… | Opening the mine… |
-| `loading.brand` | 심플 마이너 타이쿤 | Simple Miner Tycoon |
-| `loading.slow` | 이전 접속을 정리하는 중이에요. 잠시만 기다려 주세요 | Cleaning up your previous session. Please wait a moment |
-| `loading.tip.1` | 버튼을 꾹 누르면 곡괭이가 자동으로 휘둘러져요 | Hold to swing your pickaxe automatically |
-| `loading.tip.2` | 가방이 가득 차면 상인에게 가서 팔아요 | When your bag is full, sell to the merchant |
-| `loading.tip.3` | 곡괭이를 올리면 돌이 한 방에 깨져요 | Upgrade your pickaxe to smash rocks in one hit |
-| `loading.tip.4` | 깊이 들어갈수록 비싼 광석이 나와요 | Dig deeper for more valuable ore |
-| `kick.generic` | 접속이 종료됐어요. 잠시 뒤 다시 접속해 주세요. | You were disconnected. Please rejoin in a moment. |
-| `goal.skip` | 목표를 건너뛰었어요 | Goal skipped |
 
-- 위 표의 `loading.title`·`loading.slow`·`loading.tip.1`~`4`·`kick.generic`·`goal.skip`은 T01 `Strings.Core`에 들어 있는 실제 문구를 그대로 옮긴 것이다(원본은 `Strings.Core`, 웨이브 1 마무리 W1-63. `loading.slow`의 한국어는 계획 4.10 문구). 킥은 사유를 밝히지 않는 `kick.generic` 하나뿐이다. 서버는 `Notify('info', 'goal.skip')`로 키만 보내고 토스트가 이 문구를 읽는다.
+- `settings.opt.small`·`settings.opt.normal`·`settings.opt.large`는 UI 크기 행과 채굴 버튼 크기 행이 같이 쓴다(채굴 버튼 크기의 보통·크게도 `settings.opt.*` 재사용).
+- 위 표들의 Core 키 `loading.title`·`loading.slow`·`loading.tip.1`~`4`·`kick.generic`·`goal.skip`은 T01 `Strings.Core`에 들어 있는 실제 문구를 그대로 옮긴 것이다(원본은 `Strings.Core`, 웨이브 1 마무리 W1-63. `loading.slow`의 한국어는 계획 4.10 문구). 킥은 사유를 밝히지 않는 `kick.generic` 하나뿐이다. 서버는 `Notify('info', 'goal.skip')`로 키만 보내고 토스트가 이 문구를 읽는다.
 
 ### 8.8 콘텐츠 이름 (한국어는 기획안, 영어는 제안)
 
@@ -1925,6 +1951,7 @@ Config.Play = {                                                                 
 | 2026-11-10 | v0.2 | 웨이브 1 T06: 구현 계획 기준으로 갱신. StarterGui 스크립트 0·컨트롤러는 `Client.Controllers`, 이름 정리(`ShopBuy`, `OreNode`, `Notify`(goal) + 속성, `StrLv`·`SpdLv`, `MaxZone`, `Names.Code`, `Names.GuideKind`), 킵얼라이브 2초/5초, 깊이 칩 85/173, 설정 7행(정수 코드, `ButtonScale`, 칸 `Opt_<값>`), 목표 기본 9단계·Z1 승인 시 14단계, `ObjectiveCard.SideLine`(펼침 136)·`MockBadge`·`Loading.SlowLabel` 추가, `Theme`(`Shape`·`Motion`·`BagTierColor`)와 `IconKit` 13종 계약(§3.10), §4.3 겹침 재계산, 분석 스텁 삭제, 가챠 → 랜덤 상자, 존 1 영어 이름 `Meadow Quarry` |
 | 2026-11-10 | v0.2 | 웨이브 1 T06 수정 1회차(PM 검수): 점검표 잔존 3곳(상인 사거리 이름, 프레임 단위 갱신·대상 선택 빈도, 감속 칩의 근력 표기)을 계획 기준으로 고침, `ObjectiveCard`의 SideLine 없는 배치(Footer Y 100 → 84, 카드 속성 `FooterY`·`FooterYNoSide`), 상점 탭 `LayoutOrder`(`Tab_Pickaxe` 1, `Tab_Bag` 2, 템플릿 0), 이동 스틱 구역과 `Chevron`·`ActionChip` 히트 영역이 겹치는 예외, `ModalDim`에는 `Templates`가 없다는 문장 |
 | 2026-11-10 | v0.2 | 웨이브 1 T06 마무리(PM 결정 W1-60~64): §5.5.2 안내 종류 표의 `node`·`point` 대상과 비콘 '언제' 칸을 계획에 맞춤, 회전 설명을 Roblox 동작(늘 가운데 기준, `Rotation`이 0이 아니면 `ClipsDescendants` 무시)으로 바로잡음(§3.10, §6.5-14), §8.7을 T01 `Strings.Core`의 실제 문구로 맞춤(`kick.generic`, `goal.skip`, `loading.slow` 영어), 상점 카드 강조 잘림 해소(스크롤러 520×244·패딩 8, `NextRibbon` AnchorPoint (0.5,0.5)·위치 (32,10), Next 카드 스케일 1.04 삭제·`Pulse`는 리본에만, 잘림 없음 계산 표 §5.7.4, 실기 확인 §10.5-10) |
+| 2026-11-21 | v0.2.1 | 웨이브 4a DOC: 문서를 지금 코드에 맞춤(코드는 그대로). §5.4 `World_NodeHp`·`World_FloatText` 구조(Scale + Root, Pop, HeavyChip, 닻 파트 Adornee), §5.5.2 핀 120×72, §5.6.3 영수증 판 240×200과 Card·Root·Pop, §5.10.1·§6.2 토스트 칸 구조(`Toast_<id>` + `Group`). 낡은 문장 정리: §2.3 UIScaler.bind, §3.7 효과음 등록처, §5.6.1 빈 가방 판매, §5.8.3 Row3 진행 표시, §5.9 설정 꼬리·§5.10.3 로딩 닫힘 조건과 빌드 글자, §6.4 컨트롤러 행, §8.7 표 분리 |
 
 **근거**
 
