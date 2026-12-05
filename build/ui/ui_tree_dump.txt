@@ -138,7 +138,7 @@ Shop | ScreenGui | order=40 insets=Core on=0 reset=0 zib=Sibling
               Icon | Frame | S=20x20 P=(0,14,0.5,0) A=(0,0.5) ar=1 icon=Check
               Label | TextLabel | S=(1,-46,1,0) P=(0,38,0,0) tx=Bold/14/Ink x=Center wrap trunc
         LockOverlay | Frame | S=(1,0,1,0) bg=Ink/0.35 hide r=14
-          Lock | Frame | S=32x32 P=(0.5,0,0.4,0) A=(0.5,0.5) ar=1 icon=Lock
+          Lock | Frame | S=32x32 P=(0.5,0,0,148) A=(0.5,0.5) ar=1 icon=Lock
           Reason | TextLabel | S=(1,-16,0,32) P=(0,8,0.62,0) tx=Body/12/White x=Center wrap trunc
         Stamp | TextLabel | S=140x28 P=(0.5,0,0.5,0) A=(0.5,0.5) rot=-4 hide tx=Bold/20/GreenInk x=Center key=shop.bought
         CheckBadge | Frame | S=22x22 P=(1,-6,0,6) A=(1,0) bg=Green hide r=full str=2/Ink
@@ -294,7 +294,7 @@ Toasts | ScreenGui | order=60 insets=Core on=1 reset=0 zib=Sibling
     ToastBanner | Frame | S=240x76 bg=RedDeep hide r=16 str=3/Ink
       Face | Frame | S=(1,0,1,-5) bg=Red r=16
         Icon | Frame | S=36x36 P=(0,10,0.5,0) A=(0,0.5) ar=1 icon=Bag
-        Title | TextLabel | S=(1,-62,0,36) P=(0,56,0,4) tx=Bold/32/White trunc str=2.5/Ink/ctx key=toast.bag_full.title
+        Title | TextLabel | S=(1,-62,0,40) P=(0,56,0,2) tx=Bold/20/White wrap str=2.5/Ink/ctx key=toast.bag_full.title
         Sub | TextLabel | S=(1,-62,0,18) P=(0,56,0,42) tx=Body/14/White trunc str=2/Ink/ctx key=toast.bag_full.sub
     ToastGoal | Frame | S=240x56 bg=GoldDeep hide r=12 str=3/Ink
       Face | Frame | S=(1,0,1,-5) bg=Gold r=12

@@ -1,6 +1,6 @@
 # build/ : 존 1 맵 빌드 스크립트 (디자인팀)
 
-Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Roblox 기본 파트(블록, 원기둥, 쐐기)를 스크립트로 조립하고, 무료 모델·메시·Union·Texture·Sound·스크립트는 쓰지 않는다. 설계 원본은 `../docs/zone1-level-design.md`(v0.2.6, 이름·계약은 `docs/plans/phase1-plan.md`가 이긴다)다.
+Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Roblox 기본 파트(블록, 원기둥, 쐐기)를 스크립트로 조립하고, 무료 모델·메시·Union·Texture·Sound·스크립트는 쓰지 않는다. 설계 원본은 `../docs/zone1-level-design.md`(v0.2.7, 이름·계약은 `docs/plans/phase1-plan.md`가 이긴다)다.
 
 ## 파일
 
@@ -11,10 +11,10 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 | `05_zonedata.luau` | `ServerStorage.ZoneData.Zone1` 전체(PlayArea·Bands·Places·Markers·Sockets·Rescue)를 지우고 다시 만든다 | T05 |
 | `10_ground.luau` | 구역 바닥 3, 문턱 2, 길 17, 패치 흙 원판, Baseplate 색·Texture 삭제 | T05 |
 | `20_cliffs.luau` | 절벽 콜라이더·면 장식·모자, 공사 울타리 뒤 투명 벽 | T05 |
-| `30_plaza.luau` | 광장·장터, 아치+타워, 키오스크+상인(`Booth` 안에 보이지 않는 벽 9개 `Barrier_Wall1~8`·`Barrier_Lid`, 점프로 안에 서는 것과 벽·지붕 위에 올라서는 것을 막는다. 벽 윗면 13.2, W2-51·W3-51), 깊이 안내판, 화단, 귀환 제단, 임시 가판, 포탈 2, 공사 울타리, SpawnLocation 색·태그·속성·Decal 삭제. 웨이브 3부터 `Plaza`·`TempPhase1` 새 폴더를 DataModel 밖에서 다 만든 뒤 옛 폴더와 양보 없이 바꿔 끼운다(W3-01) | T05 |
+| `30_plaza.luau` | 광장·장터, 아치+타워, 키오스크+상인(`Booth` 안에 보이지 않는 벽 9개 `Barrier_Wall1~8`·`Barrier_Lid`, 점프로 안에 서는 것과 벽·지붕 위에 올라서는 것을 막는다. 벽 윗면 13.2, W2-51·W3-51), 게이트 탑 막이 `Barrier_Tower` 1(`Gate` 안, 받침 7 × 7 자리 y 2.3~30.5. 탑 첫 칸에 올라서지 못하게, W4-56), 깊이 안내판, 화단, 귀환 제단, 임시 가판, 포탈 2, 공사 울타리, SpawnLocation 색·태그·속성·Decal 삭제. 웨이브 3부터 `Plaza`·`TempPhase1` 새 폴더를 DataModel 밖에서 다 만든 뒤 옛 폴더와 양보 없이 바꿔 끼운다(W3-01) | T05 |
 | `45_secrets.luau` | 숨은 상자 키트(Z5b, 웨이브 3). `Workspace.Zone1.Secrets`만 지우고 다시 만든다(바꿔 끼우기). 상자 Model 4(`OakBack`·`NorthEastLedge`·`MidWestShoulder`·`SpireBack`. 태그 `Cache`, 속성 `CacheId`, `PrimaryPart = Chest`, Atomic, 상자마다 10부품: `Chest` + `PromptAttachment`, `Lid` Model(피벗 = 뒤쪽 경첩), `Glint1`·`Glint2`(Neon 0.6), `Deco1`~`Deco5`), 가림 바위 폴더 4(합 6), `NorthEastLedge_Steps`(바위 턱 1 + 디딤돌 4). 51부품, Neon 8. 상자·바위는 충돌·질의·접촉 끔, 턱·디딤돌은 `Ground`. 자세한 설명은 `../docs/zone1-level-design-z5.md`. `ARGS = { snap = true }`면 만들지 않고 `Secrets` 해시만 돌려준다 | Z5b |
 | `60_ore_spawns.luau` | OreSpawn 192 + TempReserve 16 | T05 |
-| `99_validate.luau` | 개수·예산(목표 1,300 경고·한도 1,800 실패)·계약·태그·`BarrierOnly` 위치 규칙·키오스크 투명 벽(개수·규칙 값·카운터 위 같은 자리·벽 윗면 식, W2-51·W3-51)·구조 지점·지면 광선 격자(Baseplate 제외)·스트리밍 검사와, T08 뒤에 쓰는 광석 템플릿 9·곡괭이 Tool 2 검사(폴더가 없거나 비어 있으면 SKIP)와 숨은 상자 검사 네 행(Z5b, `Secrets`가 없으면 SKIP). 출력만 한다. 격자 반복은 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓴다(W1-89) | T05 |
+| `99_validate.luau` | 개수·예산(목표 1,300 경고·한도 1,800 실패)·계약·태그·`BarrierOnly` 위치 규칙(울타리 뒤 2·키오스크 9·게이트 탑 막이 1, 막이 자리·크기·규칙 값, W4-56)·키오스크 투명 벽(개수·규칙 값·카운터 위 같은 자리·벽 윗면 식, W2-51·W3-51. 식의 S는 두 단까지 보고 막이가 덮은 면은 뺀다, W4-78)·구조 지점·지면 광선 격자(Baseplate 제외)·스트리밍 검사와, T08 뒤에 쓰는 광석 템플릿 9·곡괭이 Tool 2 검사(폴더가 없거나 비어 있으면 SKIP)와 숨은 상자 검사 네 행(Z5b, `Secrets`가 없으면 SKIP). 출력만 한다. 격자 반복은 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓴다(W1-89) | T05 |
 | `tools/kiosk_leak_check.luau` | 키오스크 투명 벽이 새는지 계산한다(`execute_luau` Edit에 그대로 붙여 돌린다. 지름 1.0·0.3 공이 바깥에서 상인 자리 안으로 들어갈 길이 있는지 격자 채우기로 보고, 뚜껑·벽을 뺀 대조도 돌린다. 읽기만 한다, 약 7초. 웨이브 3에서 격자 윗면을 벽 윗면 13.2 위인 15.0으로 올렸다). 웨이브 2d·3 | 웨이브 2d |
 | `tools/zone1_layout_check.py` | 패치·노드·구조 지점 계산과 검증(파이썬 표준 라이브러리만) | T05 |
 | `reference/*.luau` | 아트 레퍼런스(ArtReference) 빌드 | 기존 |
@@ -35,6 +35,7 @@ Studio `execute_luau`(Edit 모드)에서 실행하는 Luau 키트다. 맵은 Rob
 7. 웨이브 2d(2026-11-14, PM 6차 결정 W2-49~W2-51·W2-54 가운데 디자인 몫): 아래 '웨이브 2d' 절. `lib/00_common`(구리 끝 색)과 `30_plaza`(키오스크 투명 벽)와 `99_validate`(검사 둘)가 바뀌어 `70_ore_templates`·`30_plaza`를 다시 돌렸고, UI 쪽은 `build/ui`의 설정 패널 키트만 다시 돌렸다.
 8. 웨이브 3(2026-11-15, 디자인 묶음 DZ): 아래 '웨이브 3' 절. `30_plaza`(키오스크 벽 윗면)와 `ui/50_settings`(설정 패널 여유 2dp)를 다시 돌리고 새 키트 `45_secrets`를 돌렸다.
 9. 웨이브 4a(2026-11-21, 디자인 묶음 FD): 아래 '웨이브 4a' 절. `45_secrets`만 다시 돌렸다(`SpireBack`을 x −2.5로 옮겨 `Secrets` 해시만 바뀐다).
+10. 웨이브 4c(2026-12-05, 디자인 고치기 묶음 W4-56): 아래 '웨이브 4c' 절. `30_plaza`만 다시 돌렸다(게이트 탑 막이 1개, `Plaza` 해시만 바뀐다).
 
 **실행 문자열 = `lib/00_common.luau` + `data/zone1_layout.luau` + 키트 파일을 이 순서로 이어 붙인 것**이다(`execute_luau`는 `require`가 안 된다). `99_validate`도 같다. 이어 붙인 전체가 하나의 함수 몸통이라 파일 맨 끝에 `return`을 두지 않고(`99_validate`·키트의 마지막 `return`만), 지역 변수는 200개를 넘기지 않는다. 키트 인자는 전역 `ARGS`(표)로 받는다(`ARGS.csv`, `ARGS.snap`).
 
@@ -205,15 +206,36 @@ T10 Play 검수가 찾은 보기 결함 가운데 디자인 몫을 PM 6차 결�
 - RT-57 스캐너 v1.2(정보보안팀이 Studio에서 자체 시험 241건 통과로 확정한 판): `Workspace.Zone1.Secrets`와 `Workspace.Zone1`에서 스크립트 0개, FAIL 0, 목록 0. 키트에 `ProximityPrompt`·스크립트·Sound는 없다(`99_validate` 숨은 상자 ② 행).
 - 눈으로 보는 확인(동쪽 (7, 5, −311)에서 상자를 보는 화면)은 Studio 창이 가려져 캡처가 흰 화면이라 이 작업에서 못 했다. 계산으로는 어느 부분도 절벽 면 장식과 겹치지 않고 반짝이 둘 (−2.50, 5.46, −318)·(−2.00, 6.26, −318)이 절벽 면 장식에서 2.4 이상 떨어져 있다. 화면 확인은 T18 K8-06이 한다.
 
+## 웨이브 4c: 게이트 탑 막이와 두 단 오르기 검사 (2026-12-05)
+
+T18 플레이테스트(H-05)에서 동쪽 게이트 탑 첫 칸(`Tower_Shaft1` 윗면 10.3)에 올라설 수 있었다. 기준은 `docs/plans/reviews/2026-11-21-wave4-decisions.md`의 W4-56·FD-VDZ-1(막이 상자. 새로 설계하지 않았다)과 W4-78·W4-108(두 단 검사)이다.
+
+| 결함 | 고친 것 | 파일 |
+|---|---|---|
+| H-05 게이트 탑 첫 칸(`Tower_Shaft1` 윗면 10.3)에 올라섬(W4-56) | `Gate`(Atomic) 안에 `Barrier_Tower` 7 × 28.2 × 7(월드 중심 (14, 16.4, −26), y 2.3~30.5, 받침 자리 그대로). 규칙은 키오스크 벽과 같다(`barrierOpts()`를 Gate 절 앞으로 옮겨 같이 쓴다). 서쪽 기둥은 막지 않는다 | `30_plaza`, `99_validate`('`BarrierOnly` 위치 규칙' 행), 레벨 디자인 §2.3.1·§2.3.2·§2.5·§2.8·§6.1~6.3 |
+| H-05를 미리 못 잡은 검사: 키오스크 벽 식의 S가 '지면에서 한 번 뛰어 닿는 면'만 셌다(W4-78) | S를 두 단까지 본다(1단 면 위에서 한 번 더 뛰어 닿고 수평 틈 4 이하인 면). `BarrierOnly` 상자가 윗면을 덮은 면은 뺀다 | `99_validate`('키오스크 투명 벽' 행), 레벨 디자인 §2.3.2 |
+
+**계산**: 탑은 받침(윗면 2.3, 테두리 0.8) 위로 8.0씩 오르는 충돌 계단(`Tower_Shaft1`~`3`)인데 키를 누른 채 이어 뛰는 첫 두 번이 8.72·8.05라 땅 모서리에서 밀며 연타하면 받침을 거쳐 첫 칸에 오른다(T18 K8-01·K8-02). 상자가 받침 자리를 받침 윗면부터 지붕 윗면 30.5까지 덮어 받침 위에도 서지 못한다. 둘레 15 안에서 설 수 있는 가장 높은 면은 키오스크 `Base` 1.2라 1.2 + 8.8 = 10.0 < 30.5다. 가로세로가 받침과 같아 아치 아래 길(x −11.7 ~ 10.5, 폭 22.2)은 그대로다. 서쪽 기둥은 받침 윗면 2.3 + 8.8 = 11.1이 몸통 윗면 15.3보다 낮다. 두 단 검사로 재면 막이가 없던 맵의 S는 `Tower_Shaft1` 10.3(받침 위에서 2단)이라 벽 윗면 13.2 < 10.3 + 8.8 + 2 = 21.1로 FAIL이고, 막이 뒤 S는 `PillarW_Base` 2.3(1단)이라 2.3 + 8.8 + 2 = 13.1 ≤ 13.2로 PASS다.
+
+**결과(2026-12-05)**
+
+- `99_validate` 기본 실행(`ARGS = {}`): 키트를 돌리기 전 `RESULT PASS 51 / FAIL 2 / WARN 0 / SKIP 0`(FAIL은 '키오스크 투명 벽'·'`BarrierOnly` 위치 규칙' 두 행), 돌린 뒤 **`RESULT PASS 53 / FAIL 0 / WARN 0 / SKIP 0`**. '`BarrierOnly` 위치 규칙' 행: `태그 12 (기대 12), 자리 밖 0, 게이트 1, Barrier_Tower y 2.30~30.50(받침 윗면 2.30, 지붕 윗면 30.50), 가로세로 7.0x7.0(받침 7.0x7.0)`. '키오스크 투명 벽' 행의 S: 돌리기 전 10.30(`Gate/Tower_Shaft1`, 2단: `Gate/Tower_Base` 위에서. 13.20 < 10.30 + 8.8 + 2 = 21.10이라 FAIL), 돌린 뒤 2.30(`Gate/PillarW_Base`, 1단. 13.20 ≥ 2.30 + 8.8 + 2 = 13.10). '지면 광선 격자(Baseplate 제외)' 행은 돌리기 전과 같다. 'rayGrid(BootCheck 규칙)' 행의 첫 맞은 파트 태그: `Cliff=5032 Ground=14021 Structure=105 none=958` → `Cliff=5032 Ground=14021 Structure=96 none=967`(점 20,116·구멍 0 그대로. 받침 자리의 격자 점 9개가 탑 몸통(`Structure`) 대신 막이(태그 칸 `none`)에 먼저 맞는다. 막이는 `CanQuery`가 꺼져 있어도 충돌하는 부품이라 광선에 맞는다). 투명 마커·벽 219 → 220, 정적 렌더 합계 1,227 그대로.
+- 탑 윗면 노출: 돌리기 전 `Tower_Base` 216/441·`Tower_Shaft1` 152/441·`Tower_Shaft2` 152/441·`Tower_Shaft3` 441/441, 돌린 뒤 넷 다 0/441(서쪽 기둥 `PillarW_Base` 216/441·`PillarW_Shaft` 441/441은 그대로). 상자 윗면에 닿는 길: 돌리기 전 26.30(`Gate/Tower_Shaft3`) + 8.8 = 35.10으로 30.5 이상(FAIL), 돌린 뒤 1.20(`Booth/Base`) + 8.8 = 10.00 < 30.5(PASS). Plaza에서 막이 줄만 뺀 해시: `e59fbfea/132`(`e59fbfea/132`와 같아야 한다).
+- 해시(`ARGS = { snap = true }`, 열두 곳): 바뀐 것은 **Plaza `e59fbfea/132` → `97076f2f/133`**뿐이다. 그대로인 열한 곳: Ground `c22f239e/75`, Cliffs `4e487b88/303`, OreSpawns `4a19fafd/239`, TempPhase1 `5930bf4c/116`, ZoneData.Zone1 `31868844/63`, Secrets `80169378/69`, Landmarks `7175eb90/78`, Props `e5205f0a/765`, Ores `f3a8a705/67`, Pickaxes `53b632ba/53`, SpawnLocation `befaa82f/1`. `30_plaza`는 세 번 돌려도 같은 해시다.
+- 맵 지문(이월 문서 7.3 방법, `Workspace._Preview_*` 아래는 세지 않는다): `Workspace` BasePart 1,449 → 1,450, 합 (−6669.09, 12177.31, −173080.35) → (−6655.09, 12193.71, −173106.35)(기대 (−6655.09, 12193.71, −173106.35)). 태그 `BarrierOnly` 11 → 12.
+- 서명(`길이 | 줄바꿈 | crc32`, Studio 조각 모듈과 같다): `30_plaza.luau` 23340 \| 363 \| `f2c294a4`, `99_validate.luau` 60064 \| 880 \| `262609b6`. 그대로인 파일: `lib/00_common.luau` 25410 \| 539 \| `6ce3d08b`, `data/zone1_layout.luau` 4866 \| 135 \| `cace63d5`, `45_secrets.luau` 9956 \| 146 \| `2358166c`, `tools/kiosk_leak_check.luau` 6223 \| 127 \| `1a356926`.
+- RT-57 스캐너: `Workspace.Zone1.Plaza`에 스크립트 0개, FAIL 0.
+- 올라서기 시험(탑·서쪽 기둥 땅 모서리 4곳씩 9초), 카메라 48방향, 길 걷기는 4c 확인 Play가 한다.
+
 ## 검증과 대조
 
-- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. 웨이브 2c 끝(2026-11-14)의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176)이고, 웨이브 2d 끝은 `RESULT PASS 49 / FAIL 0 / WARN 0 / SKIP 0`(합계 1,176 그대로)이다. 늘어난 둘은 '키오스크 투명 벽'과 '`BarrierOnly` 위치 규칙'이다. 웨이브 3 끝은 `RESULT PASS 53 / FAIL 0 / WARN 0 / SKIP 0`(합계 1,227)이고 늘어난 넷은 숨은 상자 검사(13절)다.
+- `99_validate` 출력은 한 줄에 하나씩 `PASS` / `FAIL` / `WARN`(목표 초과 같은 경고, FAIL로 세지 않는다) / `SKIP`(점검할 폴더가 아직 없다) / `INFO`이고 마지막 줄이 `RESULT PASS n / FAIL m / WARN w / SKIP s`다. 웨이브 2c 끝(2026-11-14)의 기본 실행은 `RESULT PASS 47 / FAIL 0 / WARN 0 / SKIP 0`(정적 렌더 합계 1,176)이고, 웨이브 2d 끝은 `RESULT PASS 49 / FAIL 0 / WARN 0 / SKIP 0`(합계 1,176 그대로)이다. 늘어난 둘은 '키오스크 투명 벽'과 '`BarrierOnly` 위치 규칙'이다. 웨이브 3 끝은 `RESULT PASS 53 / FAIL 0 / WARN 0 / SKIP 0`(합계 1,227)이고 늘어난 넷은 숨은 상자 검사(13절)다. 웨이브 4c 끝도 `RESULT PASS 53 / FAIL 0 / WARN 0 / SKIP 0`이다(게이트 탑 막이 검사는 '`BarrierOnly` 위치 규칙' 행에, 두 단 오르기는 '키오스크 투명 벽' 행의 S 계산에 합쳐 행 수 그대로).
 - 태그 개수는 Workspace 쪽(`Merchant`·`Portal`·`ZoneArrival`·`ShopStall`·`MapRoot`)을 **Workspace 안에서만**, ZoneData 쪽(`PlayArea` 1·`BandZone` 3·`PlaceZone` 1·`GuideMarker` 4·`Socket` 4)을 **ZoneData.Zone1 안에서만** 센다. 볼륨·마커·소켓 태그는 Workspace 안에 0이다. 다른 작업의 임시 인스턴스가 게임 어딘가에 같은 태그를 달고 있어도 흔들리지 않는다.
 - 예산은 'Zone1 정적 렌더 합계'(Zone1 아래 투명하지 않은 BasePart, 광석 제외) 하나를 목표 1,300(넘으면 `WARN`)과 한도 1,800(넘으면 `FAIL`)로 따로 판정하고, 이 키트(T05) 몫(538)은 `INFO`로 따로 적는다. Highlight 기대 개수는 스위치에서 계산한다(`1 + (BUILD_SHOP_STALL ? 1 : 0)`).
-- 지면 광선 격자 두 가지: `rayGrid`(BootCheck 규칙, Baseplate 포함 → 구멍 0이어야 하지만 지면 구멍은 못 잡는다)와 **'지면 광선 격자(Baseplate 제외)'**(걷는 폴리곤 안 2스터드 격자 점마다 PlayArea 윗면에서 쏴, 대상 = Zone1 아래 태그 `Ground` 파트 + SpawnLocation. 맞은 것이 없으면 지면 구멍). 지금 맵: 점 14,239, 구멍 0, 맞은 곳 Slabs 12,575·Floors 1,399·Sills 216·SpawnLocation 49. `ARGS = { control = true }`면 슬랩 `G2_Lime`을 대상에서 빼는 가상 구멍으로 이 검사를 시험한다(맵은 안 바뀐다. 지금 Baseplate 제외 격자는 2,288점을 잡고, Baseplate를 넣으면 0점으로 가려진다). `rayGrid`와 이 격자(대조 시험의 둘 포함)는 `99_validate` 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓰고, 넘으면 `error("watchdog: rayGrid")`·`error("watchdog: groundGrid")`로 실행이 끝난다.
+- 지면 광선 격자 두 가지: `rayGrid`(BootCheck 규칙, Baseplate 포함 → 구멍 0이어야 하지만 지면 구멍은 못 잡는다)와 **'지면 광선 격자(Baseplate 제외)'**(걷는 폴리곤 안 2스터드 격자 점마다 PlayArea 윗면에서 쏴, 대상 = Zone1 아래 태그 `Ground` 파트 + SpawnLocation. 맞은 것이 없으면 지면 구멍). 지금 맵(웨이브 4c 끝): 점 14,239, 구멍 0, 맞은 곳 Slabs 12,542·NorthEastLedge_Steps 33·Floors 1,399·Sills 216·SpawnLocation 49. 웨이브 3부터 `Secrets`의 바위 턱·디딤돌(`NorthEastLedge_Steps`, 태그 `Ground`)이 맞은 곳에 들어가 `Slabs`가 그만큼 줄었다(웨이브 2 값: Slabs 12,575·Floors 1,399·Sills 216·SpawnLocation 49). `ARGS = { control = true }`면 슬랩 `G2_Lime`을 대상에서 빼는 가상 구멍으로 이 검사를 시험한다(맵은 안 바뀐다. 지금 Baseplate 제외 격자는 2,288점을 잡고, Baseplate를 넣으면 0점으로 가려진다). `rayGrid`와 이 격자(대조 시험의 둘 포함)는 `99_validate` 시작 때 정한 마감 하나(시작 + 20초)를 같이 쓰고, 넘으면 `error("watchdog: rayGrid")`·`error("watchdog: groundGrid")`로 실행이 끝난다.
 - 광석 템플릿·곡괭이 Tool 검사(레벨 디자인 §6.4): `ServerStorage.Assets.Ores`에 `Ore_<Stone|Coal|Copper>_V1~3` 9개(Model, `PrimaryPart = Base`, 속성 `Width`·`HalfHeight`(숫자), Atomic, 스크립트·Sound·Highlight 0), `ReplicatedStorage.Assets.Pickaxes`에 `Pickaxe_01`·`Pickaxe_02`(Tool, `Handle`, BasePart 13, 모두 `Massless`). **폴더가 없거나 비어 있으면 `SKIP`**(T08 전). `ARGS = { oresRoot = <폴더>, pickaxesRoot = <폴더> }`로 다른 폴더를 검사할 수 있다(검사 코드 자체 시험용).
 - `ARGS = { csv = true }`면 OreSpawn 좌표 CSV(`CSV_ORE`)와 구조 지점 CSV(`CSV_RESCUE`)도 돌려준다. 이것을 파일로 저장해 `python -I tools/zone1_layout_check.py --csv`(활성 192), `--rescue`(활성 구조 지점 44)와 0.1 이내로 대조한다(T05 결과: 최대 차이 0.05, 구조 지점은 값이 같다).
-- `ARGS = { snap = true }`면 폴더 12곳(`Ground`·`Cliffs`·`Plaza`·`OreSpawns`·`TempPhase1`·`ZoneData.Zone1`·`Secrets`·`Landmarks`·`Props`·`Ores`·`Pickaxes`·`SpawnLocation`)의 snapshot 해시만 돌려준다(웨이브 3에 뒤 여섯을 더했다. 앞 여섯 가운데 Plaza만 웨이브 3에 바뀌었다. 지금 값은 위 '웨이브 3' 결과에서 `Secrets`만 웨이브 4a에 `80169378/69`로 바뀐 것이고(위 '웨이브 4a'), 아래 값은 웨이브 2d 끝의 것이다). 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값(웨이브 2d 끝): Ground c22f239e/75, Cliffs 4e487b88/303, Plaza 2a9c9570/132, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63. Plaza는 웨이브 2c 값(c2e7e118/123)에서 키오스크 투명 벽 9개만 늘었다(W2-51, 부품별 대조: 달라진 것 0, 새로 생긴 것 9). 그 앞의 웨이브 1 값(16927221/123)은 구리 맥 색이 바뀌어(W2-30) 깊이 안내판 `IconCopper` 색 하나만 달랐다. 이 밖의 폴더 값: Landmarks 7175eb90/78, Props e5205f0a/765, Ores f3a8a705/67(웨이브 2c 값 689b2e23에서 구리 끝 색, W2-50), Pickaxes 53b632ba/53, 조명 읽은 값 9fabc206/26.
+- `ARGS = { snap = true }`면 폴더 12곳(`Ground`·`Cliffs`·`Plaza`·`OreSpawns`·`TempPhase1`·`ZoneData.Zone1`·`Secrets`·`Landmarks`·`Props`·`Ores`·`Pickaxes`·`SpawnLocation`)의 snapshot 해시만 돌려준다(웨이브 3에 뒤 여섯을 더했다. 앞 여섯 가운데 Plaza만 웨이브 3에 바뀌었다. 지금 값은 위 '웨이브 3' 결과에서 `Secrets`만 웨이브 4a에 `80169378/69`로, Plaza는 웨이브 4c에 `97076f2f/133`(게이트 탑 막이 1)으로 바뀐 것이고(위 '웨이브 4a'·'웨이브 4c'), 아래 값은 웨이브 2d 끝의 것이다). 키트를 두 번 실행해도 같고 다른 키트의 해시는 안 변해야 한다. 지금 값(웨이브 2d 끝): Ground c22f239e/75, Cliffs 4e487b88/303, Plaza 2a9c9570/132, OreSpawns 4a19fafd/239, TempPhase1 5930bf4c/116, ZoneData.Zone1 31868844/63. Plaza는 웨이브 2c 값(c2e7e118/123)에서 키오스크 투명 벽 9개만 늘었다(W2-51, 부품별 대조: 달라진 것 0, 새로 생긴 것 9). 그 앞의 웨이브 1 값(16927221/123)은 구리 맥 색이 바뀌어(W2-30) 깊이 안내판 `IconCopper` 색 하나만 달랐다. 이 밖의 폴더 값: Landmarks 7175eb90/78, Props e5205f0a/765, Ores f3a8a705/67(웨이브 2c 값 689b2e23에서 구리 끝 색, W2-50), Pickaxes 53b632ba/53, 조명 읽은 값 9fabc206/26.
 - 미러 파일은 Studio 단계 파일(`Source`)과 글자 하나까지 같다. 로컬 서명: `python -I -c "import sys,zlib;b=open(sys.argv[1],'rb').read();print(len(b),b.count(10),format(zlib.crc32(b)&0xffffffff,'08x'))" <파일>`.
 
 ## 남은 일 (보류 목록, 2~3주 차 다듬기에서 고른다)
@@ -230,7 +252,7 @@ PM 4차 결정 W2-39가 정한 보류 목록이다. T10·T18 화면을 본 뒤 �
 
 ## 규칙 요약
 
-- 월드 부품은 전부 `Anchored`, `CanTouch = false`. 충돌이 있으면 `CanQuery = true` + 태그 `Ground`/`Cliff`/`Structure`. 길·흙 원판·장식은 충돌·질의·태그 없음. 서 있을 수 없는 투명 벽은 `CanCollide = true` + `CanQuery = false` + 태그 `BarrierOnly` 하나만이고, 자리는 `Cliffs.Barriers`(울타리 뒤 2)와 `Plaza.Kiosk.Booth`(키오스크 9)뿐이다.
+- 월드 부품은 전부 `Anchored`, `CanTouch = false`. 충돌이 있으면 `CanQuery = true` + 태그 `Ground`/`Cliff`/`Structure`. 길·흙 원판·장식은 충돌·질의·태그 없음. 서 있을 수 없는 투명 벽은 `CanCollide = true` + `CanQuery = false` + 태그 `BarrierOnly` 하나만이고, 자리는 `Cliffs.Barriers`(울타리 뒤 2), `Plaza.Kiosk.Booth`(키오스크 9), `Plaza.Gate`(게이트 탑 막이 1)뿐이다.
 - 볼륨·마커·소켓·구조 지점은 `Workspace`가 아니라 `ServerStorage.ZoneData.Zone1`(투명, 충돌·질의·접촉 끔, `Locked`).
 - 스크립트·Sound·MeshPart·Union·Texture 0. NPC 2명의 얼굴 Decal(`rbxasset://textures/face.png`)과 Highlight만 예외.
 - 키트는 자기 폴더만 지우고 다시 만든다. `Workspace.Zone1`은 공유 폴더라 속성 `Zone = 1`과 태그 `MapRoot`만 붙인다.

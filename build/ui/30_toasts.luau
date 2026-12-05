@@ -2,6 +2,7 @@
   StarterGui.Toasts 빌드 (T06, 디자인팀). UI 스펙 5.5.1, 5.10.1, 5.10.2, 6.2: 토스트 템플릿 3종과 ToastStack.
   ModuleScript 소스: return function(L). ToastSmall(240x36), ToastBanner(240x76), ToastGoal(240x56)은 Templates에 있고 뿌리는 Visible = false.
   판의 바탕색(종류)과 아이콘은 ToastController가 정한다. Icon은 아이콘이 들어갈 자리(작은 토스트) 또는 기본 아이콘(배너 Bag, 목표 Check)이다.
+  배너 Title은 Bold 20(Theme.Type.Title) + 외곽선 2.5이고 두 줄까지 감싼다. 높이는 40(두 줄) 고정이고 자동 높이와 말줄임은 쓰지 않는다(부제 없는 배너는 ToastController가 제목을 세로 가운데로 옮기는데, 그 자리에서는 자동 높이가 자라지 않는다. 웨이브 4c W4-58·W4-134·H-03).
 ]]
 
 return function(L)
@@ -14,7 +15,7 @@ return function(L)
 
   local _, bf = P(tpl, "ToastBanner", "Red", { vis = false, s = O(240, 76) })
   I(bf, "Icon", "Bag", 36, { p = U(0, 10, 0.5, 0), a = V(0, 0.5) })
-  T(bf, "Title", "Hero", { trunc = true, p = O(56, 4), s = U(1, -62, 0, 36), key = "toast.bag_full.title" })
+  T(bf, "Title", "Title", { st = Sh.TextStrokeBig, wrap = true, p = O(56, 2), s = U(1, -62, 0, 40), key = "toast.bag_full.title" })
   T(bf, "Sub", "Body", { st = Sh.TextStroke, trunc = true, p = O(56, 42), s = U(1, -62, 0, 18), key = "toast.bag_full.sub" })
 
   local _, gf = P(tpl, "ToastGoal", "Gold", { r = Sh.ButtonCorner, vis = false, s = O(240, 56) })

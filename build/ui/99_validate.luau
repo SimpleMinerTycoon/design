@@ -2,7 +2,7 @@
   UI 트리 자체 점검 (T06, 디자인팀). ModuleScript 소스: return function(L) -> rows, keys
   rows = { { check, pass, detail } ... }, keys = StarterGui에서 쓴 StringKey 목록(정렬, 중복 없음).
   보는 것: ScreenGui 7개와 속성(스펙 6.1), StarterGui 스크립트 0, 이름 누락 0, 설정 7행, 설정 패널 치수(6줄 스크롤 없음·줄 창 여유 2dp·작은 화면 안·스크롤바, W2-49·W3-52), 상시 GuiObject와 UIStroke 예산(스펙 10.4),
-  터치 44dp와 글자 12dp, TextScaled 0, 외부 에셋 0, 템플릿 숨김, ActionButton 구조, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 상점 카드 강조(외곽선·Halo·NextRibbon) 잘림 경계 계산, 640x360 포함 6개 캔버스 겹침(스펙 4.3), Theme와 IconKit의 RT-57 패턴.
+  터치 44dp와 글자 12dp, TextScaled 0, 외부 에셋 0, 템플릿 숨김, ActionButton 구조, 목표 카드 3상태 높이와 Footer 위치, 상점 탭 순서, 상점 카드 강조(외곽선·Halo·NextRibbon) 잘림 경계 계산, 상점 카드 자물쇠 자리(제목·단계·StatA·Action과 안 겹침, W4-58), 640x360 포함 6개 캔버스 겹침(스펙 4.3), Theme와 IconKit의 RT-57 패턴.
   두 번 돌려 같은 트리인지는 이 모듈이 아니라 호출한 쪽이 90_dump(deep)로 비교한다.
 ]]
 
@@ -494,6 +494,41 @@ return function(L)
     local tt = T.TouchHint and over(T.TouchHint, T.ToastStack)
     local oc = R.ObjectiveCard
     row("겹침 " .. name, #hits == 0 and #temp == 0, string.format("ObjectiveCard(136) x %.0f~%.0f y %.0f~%.0f", oc[1], oc[3], oc[2], oc[4]) .. "; 상시 겹침 " .. #hits .. (#hits > 0 and (" " .. table.concat(hits, ",")) or "") .. "; 일시 요소와 상시 요소 겹침 " .. #temp .. (#temp > 0 and (" " .. table.concat(temp, ",")) or "") .. (#soft > 0 and ("; 히트 영역만 겹침(토스트는 입력을 받지 않음) " .. table.concat(soft, ",")) or "") .. (tt and ("; TouchHint/ToastStack " .. tt) or ""))
+  end
+
+  -- 9b. 상점 카드 자물쇠 자리(스펙 5.7.3, W4-58·T18 H-02): 잠긴 카드의 Lock이 제목(NameLabel)·단계(TierLabel)·주 스탯(StatA)·Action과 겹치지 않고
+  --     제목 아래, Face 안에 있는지 트리 값으로 경계 계산한다. StatB·StatC와 빈 Reason은 가려도 된다(잠긴 카드의 스탯은 맛보기, 사유는 StatusPlate가 보인다).
+  do
+    local card = find("Shop.Templates.ItemCard")
+    local face = card and card:FindFirstChild("Face")
+    local lov = face and face:FindFirstChild("LockOverlay")
+    local lock = lov and lov:FindFirstChild("Lock")
+    local lbad, lnote = {}, "ItemCard.Face.LockOverlay.Lock 구조 없음"
+    if card and face and lov and lock then
+      local CW, CH = card.Size.X.Offset, card.Size.Y.Offset
+      local FW, FH = face.Size.X.Scale * CW + face.Size.X.Offset, face.Size.Y.Scale * CH + face.Size.Y.Offset
+      local ov = rectOf(lov, FW, FH)
+      local lr = rectOf(lock, ov[3] - ov[1], ov[4] - ov[2])
+      lr = { lr[1] + ov[1], lr[2] + ov[2], lr[3] + ov[1], lr[4] + ov[2] }
+      for _, n in { "NameLabel", "TierLabel", "StatA", "Action" } do
+        local o = face:FindFirstChild(n)
+        local hit = o and over(lr, rectOf(o, FW, FH))
+        if o == nil then
+          lbad[#lbad + 1] = n .. " 없음"
+        elseif hit then
+          lbad[#lbad + 1] = n .. " 겹침 " .. hit
+        end
+      end
+      local name = face:FindFirstChild("NameLabel")
+      if name and lr[2] < rectOf(name, FW, FH)[4] then
+        lbad[#lbad + 1] = "제목 아래가 아님"
+      end
+      if lr[1] < 0 or lr[2] < 0 or lr[3] > FW or lr[4] > FH then
+        lbad[#lbad + 1] = "Face 밖"
+      end
+      lnote = string.format("Face %.0fx%.0f, 자물쇠 x %.1f~%.1f y %.1f~%.1f", FW, FH, lr[1], lr[3], lr[2], lr[4])
+    end
+    row("상점 카드 자물쇠: 제목·단계·주 스탯(StatA)·Action과 안 겹침, 제목 아래, Face 안(경계 계산, W4-58)", #lbad == 0 and lock ~= nil, lnote .. (#lbad > 0 and ("; " .. table.concat(lbad, "; ")) or ""))
   end
 
   -- 10. Theme와 IconKit의 RT-57 패턴 (8장 공통 (7), 주석 -- 뒤는 뗀다)

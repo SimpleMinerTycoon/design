@@ -2,7 +2,7 @@
 -- 30_plaza.luau : 존 1 광장·장터·임시 구조물 키트 (디자인팀, 웨이브 1 T05)
 -- 만드는 것:
 --   Workspace.Zone1.Plaza (이 폴더만 지우고 다시 만든다)
---     Floors: 광장·장터 바닥·테두리, 엠블럼 2, 판매 링 2 (8)    Gate: 존 문 아치 + 게이트 타워 (14, Atomic, 보 앞뒤 간판 2)
+--     Floors: 광장·장터 바닥·테두리, 엠블럼 2, 판매 링 2 (8)    Gate: 존 문 아치 + 게이트 타워 (14 + 탑 막이 1, Atomic, 보 앞뒤 간판 2)
 --     Kiosk(Folder): Booth(키오스크 22 + 투명 벽 9, Atomic) + Merchant(상인 NPC 10, Persistent, 태그 Merchant, 속성 Zone·Role)
 --     DepthBoard: 깊이 안내판 (8, 간판 1)    Beds: 화단 4 x 3    ReturnAltar: 귀환 포탈 돌 제단 9 + 표지 1 (간판 1)
 --   Workspace.Zone1.TempPhase1 (이 폴더만 지우고 다시 만든다. Phase2Action 속성은 달지 않는다 - 소켓은 ServerStorage.ZoneData)
@@ -15,6 +15,7 @@
 -- 충돌: 바닥(Ground), 존 문 기둥·타워 몸통·포탈 2 받침/기둥/면(Structure), 키오스크 Base·Counter(태그 없음, 면제). 나머지는 충돌·질의 없는 장식.
 --   키오스크 투명 벽 9(Booth 안 Barrier_Wall1~8 + Barrier_Lid, 태그 BarrierOnly 하나만, CanCollide true, CanQuery false, 투명 1. 아래 Plaza.Kiosk 절).
 --     웨이브 3(W3-51): 벽 윗면을 8.15 -> 13.2 로 올려 벽 위와 지붕 위에 올라서지 못하게 했다. 뚜껑은 그대로(윗면 8.15).
+--   게이트 탑 막이 1(Gate 안 Barrier_Tower, 같은 규칙. 받침 7 x 7 자리를 y 2.3~30.5 로 덮는다. 웨이브 4c W4-56, 아래 Plaza.Gate 절).
 -- 실행: lib/00_common + data/zone1_layout + 이 파일을 이어 붙여 Edit 모드에서 실행.
 -- 웨이브 3(W3-01): 다른 작업이 Plaza·TempPhase1·SpawnLocation 을 읽는 동안 폴더가 없는 순간이 생기지 않게, 새 폴더를 DataModel 밖에서 다 만든 뒤
 --   옛 폴더를 지우고 새 폴더를 붙이는 일을 양보 없이 한 번에 한다(아래 '바꿔 끼우기'). lib 의 rebuild() 는 옛 폴더를 바로 지우므로 이 키트는 쓰지 않는다.
@@ -33,6 +34,8 @@ local ATOMIC, PERSIST = Enum.ModelStreamingMode.Atomic, Enum.ModelStreamingMode.
 local GROUND = { collide = true, tag = "Ground" }
 local STRUCT = { collide = true, tag = "Structure" }
 local STRUCT_SH = { collide = true, tag = "Structure", shadow = true }
+-- 투명 벽 옵션(BarrierOnly 하나만·CanCollide·CanQuery 끔·투명 1·렌더 예산 밖). 부를 때마다 새 표(D() 가 받은 표에 shape 를 쓴다). 키오스크 벽 9 + 게이트 탑 막이 1
+local function barrierOpts() return { collide = true, query = false, tag = "BarrierOnly", trans = 1, hidden = true } end
 local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 
 -- NPC 블록 인형(Humanoid 없음). o: shirt, hat("hat" 챙 있는 모자 | "cap" 앞챙 캡), hatColor, mustache, badge, stream, tag, attrs
@@ -106,6 +109,11 @@ parts(gate, gateFr, {
 })
 -- 금화는 세워서(축이 z) 스폰 쪽에서 둥글게 보이게 한다
 P(gate, "Tower_Coin", V(0.5, 3.6, 3.6), rel(gateFr, 14, 32.5, 0, 0, 90, 0), "Gold", { shape = "Cylinder", material = Enum.Material.Metal })
+-- 게이트 탑 막이(W4-56, FD-VDZ-1, 웨이브 4c). T18 H-05: 땅 모서리에서 밀며 점프를 연타하면 받침(윗면 2.3)을 거쳐 Shaft1 윗면(10.3)에 올라섰다
+--   (연속 점프 첫 두 번 8.72·8.05 > 층 사이 8.0). 받침 7 x 7 자리를 받침 윗면 2.3 부터 지붕(Tower_Roof) 윗면 30.5 까지 덮어 받침·몸통 위 어디에도 서지 못한다.
+--   둘레에서 설 수 있는 가장 높은 면 + 8.8 은 30.5 에 닿지 않는다. 가로세로가 받침과 같아 아치 아래 길과 탑 둘레 땅은 줄지 않는다. Gate(Atomic) 안이라 탑과 같이 스트리밍된다.
+--   서쪽 기둥은 받침 윗면 2.3 + 8.8 = 11.1 이 몸통 윗면 15.3 보다 낮고 머리·보·깃발은 충돌이 없어 막지 않는다.
+P(gate, "Barrier_Tower", V(7, 28.2, 7), rel(gateFr, 14, 15.7, 0), "White", barrierOpts())
 local beam = gate:FindFirstChild("Beam")
 local gateRows = {
 	{ name = "Title", text = "초원 채석장", key = "world.zone1.title", y0 = 0, y1 = 0.64, size = 66 },
@@ -148,7 +156,6 @@ end
 --   Booth(Atomic) 안에 둔다: 벽이 카운터와 함께 스트리밍으로 들어오고 나가서 '카운터만 있고 벽이 없는' 순간이 없다(Kiosk 폴더에 따로 두면 부품마다 따로 스트리밍된다).
 local WALL_BOTTOM, WALL_TOP = 3.55, 13.2 -- 월드 y
 local LID_TOP = 8.15 -- 월드 y. 뚜껑 윗면(= Roof1 윗면). 벽 윗면과 따로 둔다
-local function barrierOpts() return { collide = true, query = false, tag = "BarrierOnly", trans = 1, hidden = true } end
 for k = 0, 7 do
 	local th = rad(k * 45)
 	P(booth, "Barrier_Wall" .. (k + 1), V(0.9, WALL_TOP - WALL_BOTTOM, 2.7),
